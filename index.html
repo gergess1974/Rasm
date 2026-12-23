@@ -1,0 +1,1484 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#14161a">
+<title>رسم — محرر رسومات لملفات الليزر</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2314161a'/%3E%3Cpath d='M14 46 L30 14 L50 46 Z' fill='none' stroke='%23ffb545' stroke-width='5'/%3E%3C/svg%3E">
+<style>
+:root{--bg:#14161a;--panel:#1e2128;--panel2:#272b34;--line:#3a3f4b;--ink:#f2f3f5;--dim:#9aa1ad;--acc:#ffb545;--sel:#ff8a3d}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);
+  font-family:"Noto Naskh Arabic","Segoe UI",system-ui,-apple-system,sans-serif;
+  user-select:none;-webkit-user-select:none;overscroll-behavior:none}
+#app{display:flex;flex-direction:column;height:100%;height:100dvh}
+#top{flex:0 0 auto;padding:7px 12px 6px;background:var(--panel);border-bottom:1px solid var(--line)}
+#l1{font-size:12px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#l2{font-size:19px;font-weight:700;margin-top:2px;line-height:1.35}
+#l2 .big{color:var(--acc);font-size:22px}
+#l3{font-size:12px;color:var(--dim);margin-top:2px;min-height:15px}
+#stageWrap{position:relative;flex:1 1 auto;min-height:0;background:#0f1115}
+#stage{display:block;width:100%;height:100%;touch-action:none}
+#hint{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:24px;
+  text-align:center;color:var(--dim);font-size:16px;line-height:1.9;pointer-events:none}
+#toast{position:absolute;bottom:10px;right:50%;transform:translateX(50%);background:rgba(30,33,40,.97);
+  border:1px solid var(--line);border-radius:12px;padding:9px 14px;font-size:14px;max-width:92%;
+  opacity:0;transition:opacity .18s;pointer-events:none;z-index:9;text-align:center}
+#toast.on{opacity:1}
+#panel{flex:0 0 auto;background:var(--panel);border-top:1px solid var(--line);padding:7px 7px 0;
+  padding-bottom:calc(7px + env(safe-area-inset-bottom,0px))}
+#ctx{display:none;padding:0 1px 6px}
+#ctx.on{display:block}
+#ctxName{font-size:13px;color:var(--acc);font-weight:700;margin-bottom:5px}
+#ctxFields{display:flex;flex-wrap:wrap;gap:5px;padding-bottom:2px}
+.fbox{flex:1 1 0;min-width:104px;background:var(--panel2);border:1px solid var(--line);border-radius:11px;padding:3px 4px 4px}
+.flabel{font-size:11px;color:var(--dim);text-align:center;line-height:1.5}
+.frow{display:flex;align-items:center;gap:3px}
+.fbtn{width:28px;height:34px;font-size:17px;border-radius:8px;border:1px solid var(--line);
+  background:#333946;color:var(--ink);padding:0;line-height:1}
+.frow input{width:100%;min-width:44px;height:34px;font-size:16px;text-align:center;border-radius:8px;
+  border:1px solid var(--line);background:#14161a;color:var(--ink);font-family:inherit;padding:0 2px}
+.funit{font-size:10px;color:var(--dim);text-align:center}
+.fdel{flex:0 0 auto;align-self:stretch;min-width:96px;border-radius:11px;border:1px solid #5a3038;
+  background:#3a2226;color:#ff9b9b;font-family:inherit;font-size:13px;font-weight:700}
+#bar{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}
+#bar button{height:54px;border-radius:11px;border:1px solid var(--line);background:var(--panel2);
+  color:var(--ink);font-family:inherit;font-size:11.5px;font-weight:600;line-height:1.15;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:1px}
+#bar button .ico{font-size:16px;line-height:1}
+#bar button:active{background:#343a46}
+#bar button.on{background:var(--acc);color:#14161a;border-color:var(--acc)}
+#bar button:disabled{opacity:.32}
+.sheet{position:fixed;inset:0;background:rgba(10,11,14,.72);display:none;align-items:flex-end;z-index:20}
+.sheet.on{display:flex}
+.sheetBox{width:100%;background:var(--panel);border-radius:16px 16px 0 0;padding:14px 14px 18px;
+  display:flex;flex-direction:column;gap:10px;max-height:90%}
+.sheetBox h3{margin:0;font-size:17px}
+#pasteArea{width:100%;height:32vh;resize:none;border-radius:12px;border:1px solid var(--line);
+  background:#14161a;color:var(--ink);padding:10px;font-size:13px;font-family:ui-monospace,monospace;
+  direction:ltr;user-select:text;-webkit-user-select:text}
+.sheetBtns{display:flex;gap:8px}
+.sheetBtns button{flex:1;height:50px;border-radius:12px;border:1px solid var(--line);background:var(--panel2);
+  color:var(--ink);font-family:inherit;font-size:15px;font-weight:700}
+.sheetBtns button.primary{background:var(--acc);color:#14161a;border-color:var(--acc)}
+.shapes{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.shapes button{height:54px;border-radius:12px;border:1px solid var(--line);background:var(--panel2);
+  color:var(--ink);font-family:inherit;font-size:14px;font-weight:700}
+.shapes button.on{background:var(--acc);color:#14161a}
+#fileIn{display:none}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="top">
+    <div id="l1">لم يُفتح ملف بعد</div>
+    <div id="l2">افتح ملف SVG أو DXF</div>
+    <div id="l3"></div>
+  </div>
+  <div id="stageWrap">
+    <svg id="stage" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <pattern id="gridS" width="10" height="10" patternUnits="userSpaceOnUse">
+          <path d="M10 0 L0 0 L0 10" fill="none" stroke="#252a33" stroke-width="1"/>
+        </pattern>
+        <pattern id="gridL" width="50" height="50" patternUnits="userSpaceOnUse">
+          <rect width="50" height="50" fill="url(#gridS)"/>
+          <path d="M50 0 L0 0 L0 50" fill="none" stroke="#333a47" stroke-width="1.4"/>
+        </pattern>
+      </defs>
+      <g id="cam">
+        <rect id="gridRect" x="-200000" y="-200000" width="400000" height="400000" fill="url(#gridL)" opacity=".6"/>
+        <g id="world"></g>
+        <g id="overlay"></g>
+      </g>
+    </svg>
+    <div id="hint">لم يُفتح ملف بعد.<br>اضغط «فتح» لملف SVG أو DXF من ذاكرة الهاتف،<br>أو «لصق» لتلصق كود الملف.</div>
+    <div id="toast"></div>
+  </div>
+  <div id="panel">
+    <div id="ctx">
+      <div id="ctxName">—</div>
+      <div id="ctxFields"></div>
+    </div>
+    <div id="bar">
+      <button id="bOpen"><span class="ico">📂</span><span>فتح</span></button>
+      <button id="bPaste"><span class="ico">📋</span><span>لصق</span></button>
+      <button id="bFit"><span class="ico">⤢</span><span>ملاءمة</span></button>
+      <button id="bAdd"><span class="ico">＋</span><span>إضافة</span></button>
+      <button id="bSelAll"><span class="ico">▣</span><span>الكل</span></button>
+
+      <button id="bRot"><span class="ico">⟳</span><span>تدوير ٩٠</span></button>
+      <button id="bFlipH"><span class="ico">⇋</span><span>قلب أفقي</span></button>
+      <button id="bFlipV"><span class="ico">⇅</span><span>قلب رأسي</span></button>
+      <button id="bDup"><span class="ico">⧉</span><span>نسخ</span></button>
+      <button id="bDel"><span class="ico">🗑</span><span>حذف</span></button>
+
+      <button id="bNotch"><span class="ico">⌄</span><span>فتحة</span></button>
+      <button id="bShape"><span class="ico">◻</span><span>شكل</span></button>
+      <button id="bGroup"><span class="ico">⛓</span><span>تجميع</span></button>
+      <button id="bUngroup"><span class="ico">✂</span><span>فك</span></button>
+      <button id="zIn"><span class="ico">＋</span><span>تكبير</span></button>
+
+      <button id="bUndo"><span class="ico">↶</span><span>تراجع</span></button>
+      <button id="bRedo"><span class="ico">↷</span><span>إعادة</span></button>
+      <button id="zOut"><span class="ico">−</span><span>تصغير</span></button>
+      <button id="bSvg"><span class="ico">⇩</span><span>SVG</span></button>
+      <button id="bDxf"><span class="ico">⇩</span><span>DXF</span></button>
+    </div>
+  </div>
+</div>
+
+<div id="sheet" class="sheet">
+  <div class="sheetBox">
+    <h3>الصق كود الملف</h3>
+    <textarea id="pasteArea" placeholder="الصق هنا كود SVG أو محتوى DXF..."></textarea>
+    <div class="sheetBtns">
+      <button id="bClip" style="flex:0 0 auto;padding:0 12px">من الحافظة</button>
+      <button id="bClose">إلغاء</button>
+      <button id="bLoad" class="primary">تحميل</button>
+    </div>
+  </div>
+</div>
+
+<div id="shapeSheet" class="sheet">
+  <div class="sheetBox">
+    <h3>شكل جديد</h3>
+    <div class="shapes">
+      <button data-shape="rect">مستطيل</button>
+      <button data-shape="tri">مثلث</button>
+      <button data-shape="circle">دائرة</button>
+      <button data-shape="line">خط</button>
+    </div>
+    <div style="font-size:13px;color:var(--dim);line-height:1.8">اختر الشكل ثم المس على اللوحة مكانه، واكتب مقاسه من لوحة الأرقام.</div>
+    <div class="sheetBtns"><button id="bShapeClose">إغلاق</button></div>
+  </div>
+</div>
+<input id="fileIn" type="file" accept=".svg,.dxf,image/svg+xml,text/plain,application/xml" multiple>
+<script>
+'use strict';
+/* ============================================================
+   رسم — محرر رسومات مبسط لملفات الليزر
+   وحدات العالم: المليمتر. كل قطعة = شكل أساسي + مقاس + دوران + موضع
+   ============================================================ */
+const MM_PER_PX = 25.4 / 96;
+const $ = (s) => document.querySelector(s);
+const SVGNS = 'http://www.w3.org/2000/svg';
+
+const state = {
+  pieces: [], sel: [], notch: null, notchAdd: false, shapeTool: null,
+  history: [], hi: -1, cam: { x: 0, y: 0, z: 2 },
+  fileName: '', fileNote: '', nextId: 1, rev: 0
+};
+
+/* ---------- مصفوفات ---------- */
+const M_ID = { a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 };
+const mApply = (m, x, y) => [m.a * x + m.c * y + m.e, m.b * x + m.d * y + m.f];
+const mMul = (m1, m2) => ({
+  a: m1.a * m2.a + m1.c * m2.b, b: m1.b * m2.a + m1.d * m2.b,
+  c: m1.a * m2.c + m1.c * m2.d, d: m1.b * m2.c + m1.d * m2.d,
+  e: m1.a * m2.e + m1.c * m2.f + m1.e, f: m1.b * m2.e + m1.d * m2.f + m1.f
+});
+const mTrans = (tx, ty) => ({ a: 1, b: 0, c: 0, d: 1, e: tx, f: ty });
+const mScale = (sx, sy) => ({ a: sx, b: 0, c: 0, d: sy, e: 0, f: 0 });
+const mRot = (deg) => { const r = (deg * Math.PI) / 180, c = Math.cos(r), s = Math.sin(r); return { a: c, b: s, c: -s, d: c, e: 0, f: 0 }; };
+const mCopy = (m) => ({ a: m.a, b: m.b, c: m.c, d: m.d, e: m.e, f: m.f });
+function mInv(m) {
+  const det = m.a * m.d - m.b * m.c;
+  if (Math.abs(det) < 1e-12) return mCopy(M_ID);
+  const ia = m.d / det, ib = -m.b / det, ic = -m.c / det, id = m.a / det;
+  return { a: ia, b: ib, c: ic, d: id, e: -(ia * m.e + ic * m.f), f: -(ib * m.e + id * m.f) };
+}
+function parseTransform(str) {
+  let m = mCopy(M_ID);
+  if (!str) return m;
+  const re = /([a-zA-Z]+)\s*\(([^)]*)\)/g;
+  let t;
+  while ((t = re.exec(str))) {
+    const fn = t[1].toLowerCase();
+    const a = t[2].trim().split(/[\s,]+/).filter((s) => s !== '').map(Number);
+    let l = mCopy(M_ID);
+    if (fn === 'matrix' && a.length >= 6) l = { a: a[0], b: a[1], c: a[2], d: a[3], e: a[4], f: a[5] };
+    else if (fn === 'translate') l = mTrans(a[0] || 0, a.length > 1 ? a[1] : 0);
+    else if (fn === 'scale') l = mScale(a[0] ?? 1, a.length > 1 ? a[1] : (a[0] ?? 1));
+    else if (fn === 'rotate') l = a.length >= 3 ? mMul(mMul(mTrans(a[1], a[2]), mRot(a[0])), mTrans(-a[1], -a[2])) : mRot(a[0] || 0);
+    else if (fn === 'skewx') l = { a: 1, b: 0, c: Math.tan(((a[0] || 0) * Math.PI) / 180), d: 1, e: 0, f: 0 };
+    else if (fn === 'skewy') l = { a: 1, b: Math.tan(((a[0] || 0) * Math.PI) / 180), c: 0, d: 1, e: 0, f: 0 };
+    m = mMul(m, l);
+  }
+  return m;
+}
+
+/* ---------- أطوال ---------- */
+function lenToMM(v) {
+  if (v === null || v === undefined) return null;
+  const m = /^\s*(-?[\d.]+(?:[eE][-+]?\d+)?)\s*([a-zA-Z%]*)\s*$/.exec(String(v));
+  if (!m) return null;
+  const n = parseFloat(m[1]);
+  if (!isFinite(n)) return null;
+  const u = (m[2] || '').toLowerCase();
+  if (u === 'mm') return n;
+  if (u === 'cm') return n * 10;
+  if (u === 'in') return n * 25.4;
+  if (u === 'pt') return n * (25.4 / 72);
+  if (u === 'pc') return n * (25.4 / 6);
+  if (u === '' || u === 'px') return n * MM_PER_PX;
+  return null;
+}
+const hasPhysUnit = (v) => /^\s*-?[\d.]+(?:[eE][-+]?\d+)?\s*(mm|cm|in|pt|pc)\s*$/i.test(String(v || ''));
+
+/* ---------- تقطيع المنحنيات ---------- */
+function tokenizePath(d) {
+  const out = [];
+  const re = /([MmLlHhVvCcSsQqTtAaZz])|(-?(?:\d*\.\d+|\d+\.?)(?:[eE][-+]?\d+)?)/g;
+  let m;
+  while ((m = re.exec(d))) out.push(m[1] ? m[1] : parseFloat(m[2]));
+  return out;
+}
+function flatCubic(p0, p1, p2, p3, tol, out, depth) {
+  depth = depth || 0;
+  if (depth > 22) { out.push(p3); return; }
+  const dx = p3[0] - p0[0], dy = p3[1] - p0[1];
+  const d1 = Math.abs((p1[0] - p3[0]) * dy - (p1[1] - p3[1]) * dx);
+  const d2 = Math.abs((p2[0] - p3[0]) * dy - (p2[1] - p3[1]) * dx);
+  const dd = (d1 + d2) * (d1 + d2);
+  if (dd <= tol * tol * (dx * dx + dy * dy) || (Math.abs(dx) < 1e-12 && Math.abs(dy) < 1e-12 && d1 < tol && d2 < tol)) { out.push(p3); return; }
+  const m01 = [(p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2], m12 = [(p1[0] + p2[0]) / 2, (p1[1] + p2[1]) / 2], m23 = [(p2[0] + p3[0]) / 2, (p2[1] + p3[1]) / 2];
+  const m012 = [(m01[0] + m12[0]) / 2, (m01[1] + m12[1]) / 2], m123 = [(m12[0] + m23[0]) / 2, (m12[1] + m23[1]) / 2];
+  const mid = [(m012[0] + m123[0]) / 2, (m012[1] + m123[1]) / 2];
+  flatCubic(p0, m01, m012, mid, tol, out, depth + 1);
+  flatCubic(mid, m123, m23, p3, tol, out, depth + 1);
+}
+function arcPoints(x1, y1, rx, ry, phiDeg, largeArc, sweep, x2, y2, tol) {
+  rx = Math.abs(rx); ry = Math.abs(ry);
+  if (rx < 1e-12 || ry < 1e-12) return [[x2, y2]];
+  const phi = (phiDeg * Math.PI) / 180, cp = Math.cos(phi), sp = Math.sin(phi);
+  const dx2 = (x1 - x2) / 2, dy2 = (y1 - y2) / 2;
+  const x1p = cp * dx2 + sp * dy2, y1p = -sp * dx2 + cp * dy2;
+  const lam = (x1p * x1p) / (rx * rx) + (y1p * y1p) / (ry * ry);
+  if (lam > 1) { const s = Math.sqrt(lam); rx *= s; ry *= s; }
+  const sign = largeArc === sweep ? -1 : 1;
+  const num = rx * rx * ry * ry - rx * rx * y1p * y1p - ry * ry * x1p * x1p;
+  const den = rx * rx * y1p * y1p + ry * ry * x1p * x1p;
+  const co = den === 0 ? 0 : sign * Math.sqrt(Math.max(0, num / den));
+  const cxp = (co * rx * y1p) / ry, cyp = (-co * ry * x1p) / rx;
+  const cx = cp * cxp - sp * cyp + (x1 + x2) / 2, cy = sp * cxp + cp * cyp + (y1 + y2) / 2;
+  const ang = (ux, uy, vx, vy) => {
+    let a = Math.acos(Math.min(1, Math.max(-1, (ux * vx + uy * vy) / ((Math.hypot(ux, uy) * Math.hypot(vx, vy)) || 1))));
+    if (ux * vy - uy * vx < 0) a = -a;
+    return a;
+  };
+  const th1 = ang(1, 0, (x1p - cxp) / rx, (y1p - cyp) / ry);
+  let dth = ang((x1p - cxp) / rx, (y1p - cyp) / ry, (-x1p - cxp) / rx, (-y1p - cyp) / ry);
+  if (!sweep && dth > 0) dth -= 2 * Math.PI;
+  if (sweep && dth < 0) dth += 2 * Math.PI;
+  const r = Math.max(rx, ry);
+  let step = r > tol ? 2 * Math.acos(Math.max(-1, Math.min(1, 1 - tol / r))) : Math.PI / 4;
+  step = Math.max(Math.PI / 180, Math.min(Math.PI / 8, step));
+  const n = Math.max(2, Math.min(2000, Math.ceil(Math.abs(dth) / step)));
+  const pts = [];
+  for (let i = 1; i <= n; i++) {
+    const th = th1 + (dth * i) / n;
+    pts.push([cx + rx * Math.cos(th) * cp - ry * Math.sin(th) * sp, cy + rx * Math.cos(th) * sp + ry * Math.sin(th) * cp]);
+  }
+  return pts;
+}
+function flattenPathData(d, tol) {
+  const t = tokenizePath(d);
+  const subs = [];
+  let i = 0, cmd = null, x = 0, y = 0, sx = 0, sy = 0, lastC = null, lastQ = null, sub = null;
+  const start = (nx, ny) => { sub = { pts: [[nx, ny]], closed: false }; subs.push(sub); };
+  const lineTo = (nx, ny) => { if (!sub) start(x, y); sub.pts.push([nx, ny]); };
+  while (i < t.length) {
+    if (typeof t[i] === 'string') { cmd = t[i]; i++; }
+    else if (cmd === null) { i++; continue; }
+    else if (cmd === 'M') cmd = 'L'; else if (cmd === 'm') cmd = 'l';
+    const C = cmd.toUpperCase(), rel = cmd !== C;
+    if (C === 'Z') { if (sub) sub.closed = true; x = sx; y = sy; sub = null; lastC = lastQ = null; cmd = null; continue; }
+    const need = { M: 2, L: 2, H: 1, V: 1, C: 6, S: 4, Q: 4, T: 2, A: 7 }[C];
+    if (need === undefined) { i++; cmd = null; continue; }
+    if (i + need > t.length) break;
+    const a = t.slice(i, i + need);
+    if (a.some((v) => typeof v !== 'number')) { cmd = null; continue; }
+    i += need;
+    if (C === 'M') { const nx = rel ? x + a[0] : a[0], ny = rel ? y + a[1] : a[1]; x = nx; y = ny; sx = nx; sy = ny; start(nx, ny); lastC = lastQ = null; }
+    else if (C === 'L') { const nx = rel ? x + a[0] : a[0], ny = rel ? y + a[1] : a[1]; lineTo(nx, ny); x = nx; y = ny; lastC = lastQ = null; }
+    else if (C === 'H') { const nx = rel ? x + a[0] : a[0]; lineTo(nx, y); x = nx; lastC = lastQ = null; }
+    else if (C === 'V') { const ny = rel ? y + a[0] : a[0]; lineTo(x, ny); y = ny; lastC = lastQ = null; }
+    else if (C === 'C' || C === 'S') {
+      let c1, c2, ex, ey;
+      if (C === 'C') {
+        c1 = [rel ? x + a[0] : a[0], rel ? y + a[1] : a[1]];
+        c2 = [rel ? x + a[2] : a[2], rel ? y + a[3] : a[3]];
+        ex = rel ? x + a[4] : a[4]; ey = rel ? y + a[5] : a[5];
+      } else {
+        c1 = lastC ? [2 * x - lastC[0], 2 * y - lastC[1]] : [x, y];
+        c2 = [rel ? x + a[0] : a[0], rel ? y + a[1] : a[1]];
+        ex = rel ? x + a[2] : a[2]; ey = rel ? y + a[3] : a[3];
+      }
+      const pts = [[x, y]]; flatCubic([x, y], c1, c2, [ex, ey], tol, pts);
+      if (!sub) start(x, y);
+      for (let k = 1; k < pts.length; k++) sub.pts.push(pts[k]);
+      lastC = c2; lastQ = null; x = ex; y = ey;
+    } else if (C === 'Q' || C === 'T') {
+      let q, ex, ey;
+      if (C === 'Q') { q = [rel ? x + a[0] : a[0], rel ? y + a[1] : a[1]]; ex = rel ? x + a[2] : a[2]; ey = rel ? y + a[3] : a[3]; }
+      else { q = lastQ ? [2 * x - lastQ[0], 2 * y - lastQ[1]] : [x, y]; ex = rel ? x + a[0] : a[0]; ey = rel ? y + a[1] : a[1]; }
+      const c1 = [x + (2 / 3) * (q[0] - x), y + (2 / 3) * (q[1] - y)], c2 = [ex + (2 / 3) * (q[0] - ex), ey + (2 / 3) * (q[1] - ey)];
+      const pts = [[x, y]]; flatCubic([x, y], c1, c2, [ex, ey], tol, pts);
+      if (!sub) start(x, y);
+      for (let k = 1; k < pts.length; k++) sub.pts.push(pts[k]);
+      lastQ = q; lastC = null; x = ex; y = ey;
+    } else if (C === 'A') {
+      const ex = rel ? x + a[5] : a[5], ey = rel ? y + a[6] : a[6];
+      const pts = arcPoints(x, y, a[0], a[1], a[2], !!a[3], !!a[4], ex, ey, tol);
+      if (!sub) start(x, y);
+      for (const p of pts) sub.pts.push(p);
+      x = ex; y = ey; lastC = lastQ = null;
+    }
+  }
+  return subs.filter((s) => s.pts.length > 1);
+}
+function num(el, n, dflt) { const v = el.getAttribute(n); if (v === null) return dflt; const f = parseFloat(v); return isFinite(f) ? f : dflt; }
+function shapeToSubs(el, tag, tol) {
+  if (tag === 'path') return flattenPathData(el.getAttribute('d') || '', tol);
+  if (tag === 'rect') {
+    const x = num(el, 'x', 0), y = num(el, 'y', 0), w = num(el, 'width', 0), h = num(el, 'height', 0);
+    if (w <= 0 || h <= 0) return [];
+    const rx = Math.min(num(el, 'rx', num(el, 'ry', 0)), w / 2), ry = Math.min(num(el, 'ry', num(el, 'rx', 0)), h / 2);
+    if (rx > 0 && ry > 0) {
+      const d = `M${x + rx} ${y} H${x + w - rx} A${rx} ${ry} 0 0 1 ${x + w} ${y + ry} V${y + h - ry} A${rx} ${ry} 0 0 1 ${x + w - rx} ${y + h} H${x + rx} A${rx} ${ry} 0 0 1 ${x} ${y + h - ry} V${y + ry} A${rx} ${ry} 0 0 1 ${x + rx} ${y} Z`;
+      return flattenPathData(d, tol);
+    }
+    return [{ pts: [[x, y], [x + w, y], [x + w, y + h], [x, y + h]], closed: true }];
+  }
+  if (tag === 'circle' || tag === 'ellipse') {
+    const cx = num(el, 'cx', 0), cy = num(el, 'cy', 0);
+    const rx = tag === 'circle' ? num(el, 'r', 0) : num(el, 'rx', 0);
+    const ry = tag === 'circle' ? num(el, 'r', 0) : num(el, 'ry', 0);
+    if (rx <= 0 || ry <= 0) return [];
+    const pts = [];
+    let step = 2 * Math.acos(Math.max(-1, Math.min(1, 1 - tol / Math.max(rx, ry))));
+    step = Math.max(Math.PI / 90, Math.min(Math.PI / 6, step));
+    const n = Math.max(16, Math.min(720, Math.ceil((2 * Math.PI) / step)));
+    for (let i = 0; i < n; i++) { const a = (2 * Math.PI * i) / n; pts.push([cx + rx * Math.cos(a), cy + ry * Math.sin(a)]); }
+    return [{ pts, closed: true }];
+  }
+  if (tag === 'line') return [{ pts: [[num(el, 'x1', 0), num(el, 'y1', 0)], [num(el, 'x2', 0), num(el, 'y2', 0)]], closed: false }];
+  if (tag === 'polyline' || tag === 'polygon') {
+    const nums = (el.getAttribute('points') || '').trim().split(/[\s,]+/).map(Number).filter((v) => isFinite(v));
+    const pts = [];
+    for (let i = 0; i + 1 < nums.length; i += 2) pts.push([nums[i], nums[i + 1]]);
+    if (pts.length < 2) return [];
+    return [{ pts, closed: tag === 'polygon' }];
+  }
+  return [];
+}
+
+/* ---------- استيراد SVG ---------- */
+function importSVG(text, name) {
+  const doc = new DOMParser().parseFromString(text, 'image/svg+xml');
+  if (doc.querySelector('parsererror') || !doc.documentElement || doc.documentElement.nodeName.toLowerCase() !== 'svg') {
+    throw new Error('هذا ليس ملف SVG صالحاً.');
+  }
+  const svg = doc.documentElement;
+  let vb = null;
+  const vbAttr = svg.getAttribute('viewBox');
+  if (vbAttr) {
+    const a = vbAttr.trim().split(/[\s,]+/).map(Number);
+    if (a.length === 4 && a.every((v) => isFinite(v))) vb = { x: a[0], y: a[1], w: a[2], h: a[3] };
+  }
+  const wMM = lenToMM(svg.getAttribute('width'));
+  const hMM = lenToMM(svg.getAttribute('height'));
+  const phys = hasPhysUnit(svg.getAttribute('width')) || hasPhysUnit(svg.getAttribute('height'));
+  let scale = MM_PER_PX, note = 'الملف بالبكسل، حُوّل بـ٩٦ نقطة/بوصة';
+  if (vb && wMM) {
+    scale = wMM / vb.w;
+    if (phys) note = 'المقاس من الملف: ' + fmt(wMM) + ' × ' + fmt(hMM != null ? hMM : (wMM * vb.h) / vb.w) + ' مم';
+  } else if (phys) note = 'المقاس من الملف (عرض ' + fmt(wMM) + ' مم)';
+
+  const tolUser = 0.02 / scale;
+  const out = [];
+  let skipped = 0;
+  const walk = (el, pm) => {
+    for (const child of Array.from(el.children)) {
+      const tag = (child.localName || child.tagName || '').toLowerCase();
+      if (['defs', 'title', 'desc', 'metadata', 'style', 'script', 'clippath', 'mask'].includes(tag)) continue;
+      const m = mMul(pm, parseTransform(child.getAttribute('transform')));
+      if (tag === 'g' || tag === 'a' || tag === 'svg') { walk(child, m); continue; }
+      if (['use', 'image', 'text', 'tspan', 'symbol'].includes(tag)) { skipped++; continue; }
+      let subs = [];
+      try { subs = shapeToSubs(child, tag, tolUser); } catch (e) { subs = []; }
+      if (!subs.length) { if (['path', 'rect', 'circle', 'ellipse', 'line', 'polyline', 'polygon'].includes(tag)) skipped++; continue; }
+      const mmM = mMul(mScale(scale, scale), m);
+      const conv = subs.map((s) => ({ closed: s.closed, pts: s.pts.map((p) => mApply(mmM, p[0], p[1])) })).filter((s) => s.pts.length > 1);
+      if (!conv.length) continue;
+      out.push(makePiece(conv, child.getAttribute('id') || tag));
+    }
+  };
+  walk(svg, mCopy(M_ID));
+  if (vb) {
+    const dx = -vb.x * scale, dy = -vb.y * scale;
+    if (dx || dy) {
+      for (const p of out) {
+        for (const s of p.baseSubs) for (const q of s.pts) { q[0] += dx; q[1] += dy; }
+        p.lbb = localBBox(p.baseSubs);
+      }
+    }
+  }
+  return { pieces: out, note: note + (skipped ? ' — تُخطّي ' + skipped + ' عنصراً غير مدعوم' : '') };
+}
+
+/* ---------- القطع ---------- */
+function makePiece(baseSubs, label) {
+  const p = { id: state.nextId++, baseSubs, kx: 1, ky: 1, rot: 0, tx: 0, ty: 0, M: mCopy(M_ID), lbb: null, label: label || '', shape: null };
+  p.lbb = localBBox(baseSubs);
+  syncM(p);
+  return p;
+}
+function syncM(p) { p.M = mMul(mMul(mTrans(p.tx, p.ty), mRot(p.rot)), mScale(p.kx, p.ky)); }
+function localBBox(subs) {
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity, n = 0;
+  for (const s of subs) for (const p of s.pts) {
+    if (p[0] < x0) x0 = p[0]; if (p[0] > x1) x1 = p[0];
+    if (p[1] < y0) y0 = p[1]; if (p[1] > y1) y1 = p[1]; n++;
+  }
+  if (!n) return { x0: 0, y0: 0, x1: 0, y1: 0 };
+  return { x0, y0, x1, y1 };
+}
+function pieceBBox(p) {
+  const b = p.lbb;
+  const c = [[b.x0, b.y0], [b.x1, b.y0], [b.x1, b.y1], [b.x0, b.y1]].map((q) => mApply(p.M, q[0], q[1]));
+  const xs = c.map((q) => q[0]), ys = c.map((q) => q[1]);
+  return { x0: Math.min(...xs), y0: Math.min(...ys), x1: Math.max(...xs), y1: Math.max(...ys) };
+}
+function pieceSize(p) { return { w: bw(p.lbb) * Math.abs(p.kx), h: bh(p.lbb) * Math.abs(p.ky) }; }
+function unionBBox(list) {
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const p of list) { const b = pieceBBox(p); x0 = Math.min(x0, b.x0); y0 = Math.min(y0, b.y0); x1 = Math.max(x1, b.x1); y1 = Math.max(y1, b.y1); }
+  if (!isFinite(x0)) return null;
+  return { x0, y0, x1, y1 };
+}
+const bw = (b) => b.x1 - b.x0;
+const bh = (b) => b.y1 - b.y0;
+const byId = (id) => state.pieces.find((p) => p.id === id);
+const selPieces = () => state.sel.map(byId).filter(Boolean);
+const r3 = (v) => Math.round(v * 1000) / 1000;
+function subsToD(subs) {
+  let d = '';
+  for (const s of subs) {
+    const p = s.pts;
+    if (!p || p.length < 2) continue;
+    d += 'M' + r3(p[0][0]) + ' ' + r3(p[0][1]);
+    for (let i = 1; i < p.length; i++) d += 'L' + r3(p[i][0]) + ' ' + r3(p[i][1]);
+    if (s.closed) d += 'Z';
+  }
+  return d;
+}
+const mstr = (m) => `matrix(${m.a},${m.b},${m.c},${m.d},${m.e},${m.f})`;
+
+/* ---------- استيراد DXF ---------- */
+function importDXF(text) {
+  const lines = text.replace(/\r/g, '').split('\n');
+  const pairs = [];
+  for (let i = 0; i + 1 < lines.length; i += 2) {
+    const code = parseInt(lines[i].trim(), 10);
+    if (!isFinite(code)) { i--; continue; }
+    pairs.push([code, lines[i + 1]]);
+  }
+  let unitScale = 1, note = 'المقاس من الملف بالمليمتر';
+  for (let i = 0; i < pairs.length - 1; i++) {
+    if (pairs[i][0] === 9 && pairs[i][1].trim() === '$INSUNITS') {
+      const v = parseInt(pairs[i + 1][1], 10);
+      if (v === 1) { unitScale = 25.4; note = 'الملف بالبوصة، حُوّل إلى مليمتر'; }
+      else if (v === 5) { unitScale = 10; note = 'الملف بالسنتيمتر، حُوّل إلى مليمتر'; }
+      break;
+    }
+  }
+  const out = [];
+  let i = 0, poly = null;
+  while (i < pairs.length) {
+    const code = pairs[i][0], val = pairs[i][1];
+    if (code !== 0) { i++; continue; }
+    const type = String(val).trim().toUpperCase();
+    if (type === 'LWPOLYLINE') {
+      const e = { pts: [], closed: false };
+      let j = i + 1, cx = null;
+      while (j < pairs.length && pairs[j][0] !== 0) {
+        const c = pairs[j][0], v = pairs[j][1];
+        if (c === 10) cx = parseFloat(v);
+        else if (c === 20 && cx !== null) { e.pts.push([cx, parseFloat(v)]); cx = null; }
+        else if (c === 70) e.closed = (parseInt(v, 10) & 1) === 1;
+        j++;
+      }
+      if (e.pts.length > 1) out.push(e);
+      i = j; continue;
+    }
+    if (type === 'POLYLINE') {
+      poly = { pts: [], closed: false };
+      let j = i + 1;
+      while (j < pairs.length && pairs[j][0] !== 0) { if (pairs[j][0] === 70) poly.closed = (parseInt(pairs[j][1], 10) & 1) === 1; j++; }
+      i = j; continue;
+    }
+    if (type === 'VERTEX' && poly) {
+      let j = i + 1, vx = null, vy = null;
+      while (j < pairs.length && pairs[j][0] !== 0) {
+        if (pairs[j][0] === 10) vx = parseFloat(pairs[j][1]);
+        else if (pairs[j][0] === 20) vy = parseFloat(pairs[j][1]);
+        j++;
+      }
+      if (vx !== null && vy !== null) poly.pts.push([vx, vy]);
+      i = j; continue;
+    }
+    if (type === 'SEQEND' && poly) { if (poly.pts.length > 1) out.push(poly); poly = null; i++; continue; }
+    if (type === 'LINE') {
+      let j = i + 1, x1 = 0, y1 = 0, x2 = 0, y2 = 0;
+      while (j < pairs.length && pairs[j][0] !== 0) {
+        const c = pairs[j][0], v = pairs[j][1];
+        if (c === 10) x1 = parseFloat(v); else if (c === 20) y1 = parseFloat(v);
+        else if (c === 11) x2 = parseFloat(v); else if (c === 21) y2 = parseFloat(v);
+        j++;
+      }
+      out.push({ pts: [[x1, y1], [x2, y2]], closed: false });
+      i = j; continue;
+    }
+    if (type === 'CIRCLE' || type === 'ARC') {
+      let j = i + 1, cx = 0, cy = 0, r = 0, a1 = 0, a2 = 360;
+      while (j < pairs.length && pairs[j][0] !== 0) {
+        const c = pairs[j][0], v = pairs[j][1];
+        if (c === 10) cx = parseFloat(v); else if (c === 20) cy = parseFloat(v);
+        else if (c === 40) r = parseFloat(v);
+        else if (c === 50) a1 = parseFloat(v); else if (c === 51) a2 = parseFloat(v);
+        j++;
+      }
+      if (r > 0) {
+        if (type === 'ARC' && a2 <= a1) a2 += 360;
+        const n = Math.max(24, Math.ceil((Math.abs(a2 - a1) / 360) * 180));
+        const pts = [];
+        for (let k = 0; k <= n; k++) { const a = ((a1 + ((a2 - a1) * k) / n) * Math.PI) / 180; pts.push([cx + r * Math.cos(a), cy + r * Math.sin(a)]); }
+        out.push({ pts, closed: type === 'CIRCLE' });
+      }
+      i = j; continue;
+    }
+    i++;
+  }
+  const conv = out.map((s) => ({ closed: s.closed, pts: s.pts.map((p) => [p[0] * unitScale, -p[1] * unitScale]) })).filter((s) => s.pts.length > 1);
+  const pieces = conv.map((s) => makePiece([s], 'dxf'));
+  if (!pieces.length) throw new Error('لم أجد خطوطاً (POLYLINE أو LINE) في ملف DXF.');
+  return { pieces, note };
+}
+
+/* ---------- أرقام عربية ---------- */
+const AR_D = '٠١٢٣٤٥٦٧٨٩';
+function ar(s) { return String(s).replace(/[0-9]/g, (d) => AR_D[+d]).replace(/\./g, '٫').replace(/-/g, '−'); }
+function fmt(v) { if (!isFinite(v)) return '0.00'; return (Math.round(v * 100) / 100).toFixed(2); }
+function toast(msg, ms) {
+  const t = $('#toast');
+  t.textContent = msg;
+  t.classList.add('on');
+  clearTimeout(t._t);
+  t._t = setTimeout(() => t.classList.remove('on'), ms || 2400);
+}
+
+/* ---------- التصيير ---------- */
+const world = $('#world'), overlay = $('#overlay'), stage = $('#stage');
+const elMap = new Map();
+
+function renderAll() {
+  world.textContent = '';
+  elMap.clear();
+  for (const p of state.pieces) {
+    const el = document.createElementNS(SVGNS, 'path');
+    el.setAttribute('d', subsToD(p.baseSubs));
+    el.setAttribute('fill', 'none');
+    el.setAttribute('stroke', '#e9edf5');
+    el.setAttribute('stroke-width', '1');
+    el.setAttribute('vector-effect', 'non-scaling-stroke');
+    el.setAttribute('stroke-linejoin', 'round');
+    el.setAttribute('transform', mstr(p.M));
+    world.appendChild(el);
+    elMap.set(p.id, el);
+  }
+  paintSel();
+  updateTop();
+}
+function paintSel() {
+  for (const [id, el] of elMap) {
+    const on = state.sel.includes(id);
+    el.setAttribute('stroke', on ? '#ff8a3d' : '#e9edf5');
+    el.setAttribute('stroke-width', on ? '2.2' : '1');
+  }
+  overlay.textContent = '';
+  const list = selPieces();
+  if (!list.length) return;
+  const b = unionBBox(list), z = state.cam.z;
+  const rect = document.createElementNS(SVGNS, 'rect');
+  rect.setAttribute('x', b.x0); rect.setAttribute('y', b.y0);
+  rect.setAttribute('width', bw(b)); rect.setAttribute('height', bh(b));
+  rect.setAttribute('fill', 'none');
+  rect.setAttribute('stroke', '#ffb545');
+  rect.setAttribute('stroke-width', String(1.4 / z));
+  rect.setAttribute('stroke-dasharray', `${6 / z} ${4 / z}`);
+  overlay.appendChild(rect);
+  const hs = 4.5 / z;
+  for (const q of [[b.x0, b.y0], [b.x1, b.y0], [b.x1, b.y1], [b.x0, b.y1]]) {
+    const c = document.createElementNS(SVGNS, 'circle');
+    c.setAttribute('cx', q[0]); c.setAttribute('cy', q[1]); c.setAttribute('r', String(hs));
+    c.setAttribute('fill', '#ffb545');
+    overlay.appendChild(c);
+  }
+  const t = document.createElementNS(SVGNS, 'text');
+  t.setAttribute('x', b.x0); t.setAttribute('y', b.y0 - 6 / z);
+  t.setAttribute('fill', '#ffb545');
+  t.setAttribute('font-size', String(13 / z));
+  t.setAttribute('font-family', 'system-ui,sans-serif');
+  t.setAttribute('direction', 'rtl');
+  t.textContent = ar(fmt(bw(b))) + ' × ' + ar(fmt(bh(b))) + ' مم';
+  overlay.appendChild(t);
+}
+function updateTop() {
+  const l1 = $('#l1'), l2 = $('#l2'), l3 = $('#l3');
+  if (!state.pieces.length) {
+    l1.textContent = 'لم يُفتح ملف بعد';
+    l2.textContent = 'افتح ملف SVG أو DXF';
+    l3.textContent = '';
+    $('#hint').style.display = 'flex';
+    return;
+  }
+  $('#hint').style.display = 'none';
+  const all = unionBBox(state.pieces);
+  l1.textContent = (state.fileName || 'رسم') + ' — ' + ar(String(state.pieces.length)) + ' قطعة' + (state.fileNote ? ' — ' + state.fileNote : '');
+  const list = selPieces();
+  if (list.length === 1) {
+    const p = list[0], b = pieceBBox(p), sz = pieceSize(p);
+    l2.innerHTML = 'القطعة: <span class="big">' + ar(fmt(sz.w)) + ' × ' + ar(fmt(sz.h)) + '</span> مم';
+    l3.textContent = 'موضعها: س ' + ar(fmt(b.x0)) + ' ، ص ' + ar(fmt(b.y0)) + ' مم' + (p.rot ? ' — دوران ' + ar(String(Math.round(p.rot))) + '°' : '');
+    if (Math.round(p.rot / 90) % 2 !== 0) l3.textContent += ' — على الشاشة ' + ar(fmt(bw(b))) + ' × ' + ar(fmt(bh(b)));
+  } else if (list.length > 1) {
+    const b = unionBBox(list);
+    l2.innerHTML = ar(String(list.length)) + ' قطع محددة: <span class="big">' + ar(fmt(bw(b))) + ' × ' + ar(fmt(bh(b))) + '</span> مم';
+    l3.textContent = 'الرسم كله: ' + ar(fmt(bw(all))) + ' × ' + ar(fmt(bh(all))) + ' مم';
+  } else {
+    l2.innerHTML = 'الرسم: <span class="big">' + ar(fmt(bw(all))) + ' × ' + ar(fmt(bh(all))) + '</span> مم';
+    l3.textContent = 'المس أي قطعة لتحديدها وقراءة مقاسها';
+  }
+}
+function applyCam() { $('#cam').setAttribute('transform', `translate(${state.cam.x},${state.cam.y}) scale(${state.cam.z})`); }
+function screenToWorld(px, py) { return [(px - state.cam.x) / state.cam.z, (py - state.cam.y) / state.cam.z]; }
+function viewSize() { const r = stage.getBoundingClientRect(); return { w: r.width, h: r.height }; }
+function fitView() {
+  const b = unionBBox(state.pieces);
+  if (!b) { state.cam = { x: 0, y: 0, z: 2 }; applyCam(); return; }
+  const v = viewSize();
+  const z = Math.min(v.w / Math.max(bw(b), 1), v.h / Math.max(bh(b), 1)) * 0.86;
+  state.cam.z = Math.max(0.05, Math.min(60, z));
+  state.cam.x = v.w / 2 - ((b.x0 + b.x1) / 2) * state.cam.z;
+  state.cam.y = v.h / 2 - ((b.y0 + b.y1) / 2) * state.cam.z;
+  applyCam(); paintSel();
+}
+function zoomAt(px, py, factor) {
+  const z0 = state.cam.z, z1 = Math.max(0.05, Math.min(80, z0 * factor));
+  const wx = (px - state.cam.x) / z0, wy = (py - state.cam.y) / z0;
+  state.cam.z = z1;
+  state.cam.x = px - wx * z1;
+  state.cam.y = py - wy * z1;
+  applyCam(); paintSel();
+}
+
+/* ---------- تاريخ ---------- */
+function snap() {
+  const s = {
+    pieces: state.pieces.map((p) => ({ id: p.id, baseSubs: p.baseSubs, kx: p.kx, ky: p.ky, rot: p.rot, tx: p.tx, ty: p.ty, lbb: p.lbb, label: p.label, shape: p.shape })),
+    sel: state.sel.slice(), rev: state.rev
+  };
+  state.history = state.history.slice(0, state.hi + 1);
+  state.history.push(s);
+  if (state.history.length > 40) state.history.shift();
+  state.hi = state.history.length - 1;
+  state.rev++;
+  refreshUndoBtns();
+}
+function restore(i) {
+  const s = state.history[i];
+  if (!s) return;
+  state.pieces = s.pieces.map((p) => ({ ...p, M: mCopy(M_ID) }));
+  state.pieces.forEach(syncM);
+  state.sel = s.sel.filter((id) => state.pieces.some((p) => p.id === id));
+  state.notch = null;
+  state.hi = i;
+  state.rev = s.rev;
+  renderAll(); refreshCtx(); refreshUndoBtns();
+}
+function undo() {
+  if (state.hi <= 0) return;
+  const h = state.history[state.hi];
+  if (h && h.rev !== state.rev) {
+    const cur = {
+      pieces: state.pieces.map((p) => ({ id: p.id, baseSubs: p.baseSubs, kx: p.kx, ky: p.ky, rot: p.rot, tx: p.tx, ty: p.ty, lbb: p.lbb, label: p.label, shape: p.shape })),
+      sel: state.sel.slice(), rev: state.rev
+    };
+    state.history = state.history.slice(0, state.hi + 1);
+    state.history.push(cur);
+    state.hi = state.history.length - 1;
+  }
+  restore(state.hi - 1);
+}
+function redo() { if (state.hi < state.history.length - 1) restore(state.hi + 1); }
+function refreshUndoBtns() {
+  $('#bUndo').disabled = state.hi <= 0;
+  $('#bRedo').disabled = state.hi >= state.history.length - 1;
+}
+
+/* ---------- أرقام القطعة ---------- */
+function refreshEl(p) {
+  state.rev++;
+  const el = elMap.get(p.id);
+  if (el) { el.setAttribute('d', subsToD(p.baseSubs)); el.setAttribute('transform', mstr(p.M)); }
+  paintSel(); updateTop();
+}
+function setPieceW(p, W) {
+  const b0 = bw(p.lbb);
+  if (b0 < 1e-6) return;
+  const b = pieceBBox(p);
+  p.kx = (p.kx < 0 ? -1 : 1) * Math.max(0.01, W) / b0;
+  syncM(p);
+  const b1 = pieceBBox(p);
+  p.tx += b.x0 - b1.x0; p.ty += b.y0 - b1.y0;
+  syncM(p); refreshEl(p); refreshCtxValues();
+}
+function setPieceH(p, H) {
+  const b0 = bh(p.lbb);
+  if (b0 < 1e-6) return;
+  const b = pieceBBox(p);
+  p.ky = (p.ky < 0 ? -1 : 1) * Math.max(0.01, H) / b0;
+  syncM(p);
+  const b1 = pieceBBox(p);
+  p.tx += b.x0 - b1.x0; p.ty += b.y0 - b1.y0;
+  syncM(p); refreshEl(p); refreshCtxValues();
+}
+function setPieceX(p, X) {
+  const b = pieceBBox(p);
+  p.tx += X - b.x0; syncM(p); refreshEl(p); refreshCtxValues();
+}
+function setPieceY(p, Y) {
+  const b = pieceBBox(p);
+  p.ty += Y - b.y0; syncM(p); refreshEl(p); refreshCtxValues();
+}
+function setPieceRot(p, R) {
+  const b0 = pieceBBox(p);
+  const cx = (b0.x0 + b0.x1) / 2, cy = (b0.y0 + b0.y1) / 2;
+  p.rot = ((R % 360) + 360) % 360;
+  syncM(p);
+  const b1 = pieceBBox(p);
+  p.tx += cx - (b1.x0 + b1.x1) / 2;
+  p.ty += cy - (b1.y0 + b1.y1) / 2;
+  syncM(p); refreshEl(p); refreshCtxValues();
+}
+
+/* ---------- هندسة اللمس ---------- */
+function pointInPoly(pt, pts) {
+  let inside = false;
+  for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+    const xi = pts[i][0], yi = pts[i][1], xj = pts[j][0], yj = pts[j][1];
+    if ((yi > pt[1]) !== (yj > pt[1]) && pt[0] < ((xj - xi) * (pt[1] - yi)) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
+}
+function nearestOnPoly(pt, pts) {
+  let best = { d: Infinity, p: pts[0], i: 0 };
+  for (let i = 0; i < pts.length - 1; i++) {
+    const a = pts[i], b = pts[i + 1];
+    const dx = b[0] - a[0], dy = b[1] - a[1];
+    const L = dx * dx + dy * dy;
+    let t = L ? ((pt[0] - a[0]) * dx + (pt[1] - a[1]) * dy) / L : 0;
+    t = Math.max(0, Math.min(1, t));
+    const q = [a[0] + t * dx, a[1] + t * dy];
+    const d = Math.hypot(pt[0] - q[0], pt[1] - q[1]);
+    if (d < best.d) best = { d, p: q, i };
+  }
+  return best;
+}
+function isNotch(p, sub) {
+  if (!sub.closed) return false;
+  const bb = localBBox([sub]);
+  return bw(bb) < bw(p.lbb) * 0.95 || bh(bb) < bh(p.lbb) * 0.95;
+}
+function hitTest(wx, wy) {
+  const tolMM = 9 / state.cam.z;
+  let notchHit = null, pieceHit = null, nearHit = null;
+  for (const p of state.pieces) {
+    const lp = mApply(mInv(p.M), wx, wy);
+    p.baseSubs.forEach((s, si) => {
+      if (!isNotch(p, s)) return;
+      if (pointInPoly(lp, s.pts)) {
+        const bb = localBBox([s]);
+        const area = Math.abs(bw(bb) * bh(bb));
+        if (!notchHit || area < notchHit.area) notchHit = { p, si, area };
+      }
+    });
+    let inside = false;
+    for (const s of p.baseSubs) if (s.closed && pointInPoly(lp, s.pts)) inside = true;
+    if (inside) {
+      const b = pieceBBox(p);
+      const area = bw(b) * bh(b);
+      if (!pieceHit || area < pieceHit.area) pieceHit = { p, area };
+    }
+    let dmin = Infinity;
+    for (const s of p.baseSubs) {
+      const d = nearestOnPoly(lp, s.pts).d;
+      if (d < dmin) dmin = d;
+    }
+    if (dmin <= tolMM && (!nearHit || dmin < nearHit.d)) nearHit = { p, d: dmin };
+  }
+  if (notchHit) return { type: 'notch', p: notchHit.p, si: notchHit.si };
+  if (pieceHit) {
+    const host = isNotchPiece(pieceHit.p);
+    if (host) return { type: 'notch', p: pieceHit.p, si: -1, host };
+    return { type: 'piece', p: pieceHit.p };
+  }
+  if (nearHit) return { type: 'piece', p: nearHit.p };
+  return null;
+}
+
+/* ---------- اللمس ---------- */
+const ptrs = new Map();
+let g = null;
+function stagePos(e) { const r = stage.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
+
+stage.addEventListener('pointerdown', (e) => {
+  if (!state.pieces.length) return;
+  const [px, py] = stagePos(e);
+  ptrs.set(e.pointerId, { x: px, y: py });
+  try { stage.setPointerCapture(e.pointerId); } catch (err) {}
+
+  if (ptrs.size === 2) {
+    if (g && g.type === 'move') applyMove(g.startW, g.startW);
+    const p2 = [...ptrs.values()];
+    g = { type: 'pinch', d0: Math.hypot(p2[0].x - p2[1].x, p2[0].y - p2[1].y), mid: [(p2[0].x + p2[1].x) / 2, (p2[0].y + p2[1].y) / 2], cam0: { ...state.cam } };
+    return;
+  }
+  if (ptrs.size > 2) return;
+
+  const w = screenToWorld(px, py);
+  if (state.shapeTool) { placeShape(state.shapeTool, w[0], w[1]); return; }
+  const hit = hitTest(w[0], w[1]);
+  if (state.notchAdd && hit) { g = { type: 'notchDraw', p: hit.p, startW: w, cur: w }; return; }
+  if (hit && hit.type === 'notch') {
+    state.sel = [hit.p.id];
+    state.notch = { pieceId: hit.p.id, si: hit.si, hostId: hit.host ? hit.host.id : null };
+    renderAll(); refreshCtx();
+    snap();
+    g = { type: 'move', startW: w, startP: selPieces().map((p) => ({ id: p.id, tx: p.tx, ty: p.ty })) };
+    return;
+  }
+  if (hit) {
+    if (state.addMode && !state.sel.includes(hit.p.id)) state.sel = state.sel.concat([hit.p.id]);
+    else if (!state.sel.includes(hit.p.id)) state.sel = [hit.p.id];
+    state.notch = null;
+    renderAll(); refreshCtx();
+    snap();
+    g = { type: 'move', startW: w, startP: selPieces().map((p) => ({ id: p.id, tx: p.tx, ty: p.ty })) };
+    return;
+  }
+  state.sel = state.addMode ? state.sel : [];
+  state.notch = null;
+  renderAll(); refreshCtx();
+  g = { type: 'pan', startPx: [px, py], cam0: { ...state.cam } };
+});
+
+stage.addEventListener('pointermove', (e) => {
+  if (!ptrs.has(e.pointerId)) return;
+  const [px, py] = stagePos(e);
+  ptrs.set(e.pointerId, { x: px, y: py });
+  if (!g) return;
+  if (g.type === 'pinch' && ptrs.size >= 2) {
+    const p2 = [...ptrs.values()];
+    const d = Math.hypot(p2[0].x - p2[1].x, p2[0].y - p2[1].y);
+    const mid = [(p2[0].x + p2[1].x) / 2, (p2[0].y + p2[1].y) / 2];
+    const k = g.d0 ? d / g.d0 : 1;
+    const z1 = Math.max(0.05, Math.min(80, g.cam0.z * k));
+    const wx0 = (g.mid[0] - g.cam0.x) / g.cam0.z, wy0 = (g.mid[1] - g.cam0.y) / g.cam0.z;
+    state.cam.z = z1;
+    state.cam.x = mid[0] - wx0 * z1;
+    state.cam.y = mid[1] - wy0 * z1;
+    applyCam(); paintSel();
+    return;
+  }
+  if (g.type === 'pan') {
+    state.cam.x = g.cam0.x + (px - g.startPx[0]);
+    state.cam.y = g.cam0.y + (py - g.startPx[1]);
+    applyCam(); paintSel();
+    return;
+  }
+  const w = screenToWorld(px, py);
+  if (g.type === 'move') { applyMove(g.startW, w); return; }
+  if (g.type === 'notchDraw') { g.cur = w; drawNotchPreview(g); return; }
+});
+function applyMove(startW, curW) {
+  state.rev++;
+  const dx = curW[0] - startW[0], dy = curW[1] - startW[1];
+  const sx = Math.round(dx * 2) / 2, sy = Math.round(dy * 2) / 2;
+  for (const s of g.startP) {
+    const p = byId(s.id);
+    if (!p) continue;
+    p.tx = s.tx + sx; p.ty = s.ty + sy;
+    syncM(p);
+    const el = elMap.get(p.id);
+    if (el) el.setAttribute('transform', mstr(p.M));
+  }
+  paintSel(); updateTop(); refreshCtxValues();
+}
+function endPointer(e) {
+  ptrs.delete(e.pointerId);
+  if (ptrs.size === 0 && g) {
+    if (g.type === 'notchDraw') createNotchFromDraw(g);
+    if (g.type === 'move') refreshCtx();
+    g = null;
+  }
+  if (ptrs.size === 1 && g && g.type === 'pinch') g = null;
+}
+stage.addEventListener('pointerup', endPointer);
+stage.addEventListener('pointercancel', endPointer);
+
+/* ---------- أدوات ---------- */
+function rotateSel() {
+  const list = selPieces();
+  if (!list.length) return;
+  snap();
+  const b = unionBBox(list);
+  const cx = (b.x0 + b.x1) / 2, cy = (b.y0 + b.y1) / 2;
+  for (const p of list) {
+    const t = mApply(mMul(mMul(mTrans(cx, cy), mRot(90)), mTrans(-cx, -cy)), p.tx, p.ty);
+    p.tx = t[0]; p.ty = t[1]; p.rot = (p.rot + 90) % 360;
+    syncM(p);
+  }
+  renderAll(); refreshCtx();
+}
+function flipSel(axis) {
+  const list = selPieces();
+  if (!list.length) return;
+  snap();
+  const b = unionBBox(list);
+  const cx = (b.x0 + b.x1) / 2, cy = (b.y0 + b.y1) / 2;
+  for (const p of list) {
+    const rot90 = Math.round(p.rot / 90) % 2 !== 0;
+    const useH = axis === 'h' ? !rot90 : rot90;
+    const F = useH ? mMul(mMul(mTrans(cx, 0), mScale(-1, 1)), mTrans(-cx, 0)) : mMul(mMul(mTrans(0, cy), mScale(1, -1)), mTrans(0, -cy));
+    const t = mApply(F, p.tx, p.ty);
+    p.tx = t[0]; p.ty = t[1];
+    if (useH) p.kx = -p.kx; else p.ky = -p.ky;
+    p.rot = (360 - p.rot) % 360;
+    syncM(p);
+  }
+  renderAll(); refreshCtx();
+}
+function dupSel() {
+  const list = selPieces();
+  if (!list.length) return;
+  snap();
+  const ids = [];
+  for (const p of list) {
+    const np = { id: state.nextId++, baseSubs: p.baseSubs, kx: p.kx, ky: p.ky, rot: p.rot, tx: p.tx + 5, ty: p.ty + 5, lbb: p.lbb, label: p.label, shape: p.shape ? { ...p.shape } : null };
+    syncM(np); state.pieces.push(np); ids.push(np.id);
+  }
+  state.sel = ids; state.notch = null;
+  renderAll(); refreshCtx();
+  toast('نُسخت ' + ar(String(ids.length)) + ' قطعة');
+}
+function delSel() {
+  if (state.notch) { deleteNotch(); return; }
+  const list = selPieces();
+  if (!list.length) return;
+  snap();
+  const ids = new Set(list.map((p) => p.id));
+  state.pieces = state.pieces.filter((p) => !ids.has(p.id));
+  state.sel = [];
+  renderAll(); refreshCtx();
+}
+function groupSel() {
+  const list = selPieces();
+  if (list.length < 2) { toast('حدد قطعتين أو أكثر أولاً (زر «إضافة» يجمع التحديد)'); return; }
+  snap();
+  const subs = [];
+  for (const p of list) for (const s of p.baseSubs) subs.push({ closed: s.closed, pts: s.pts.map((q) => mApply(p.M, q[0], q[1])) });
+  const ids = new Set(list.map((p) => p.id));
+  state.pieces = state.pieces.filter((p) => !ids.has(p.id));
+  const np = makePiece(subs, 'group');
+  state.pieces.push(np);
+  state.sel = [np.id]; state.notch = null;
+  renderAll(); refreshCtx();
+  toast('جُمعت في قطعة واحدة');
+}
+function ungroupSel() {
+  const list = selPieces();
+  if (!list.length) return;
+  snap();
+  const ids = [];
+  for (const p of list) {
+    if (p.baseSubs.length < 2) { ids.push(p.id); continue; }
+    state.pieces = state.pieces.filter((q) => q.id !== p.id);
+    for (const s of p.baseSubs) {
+      const np = makePiece([{ closed: s.closed, pts: s.pts.map((q) => mApply(p.M, q[0], q[1])) }], p.label);
+      state.pieces.push(np); ids.push(np.id);
+    }
+  }
+  state.sel = ids; state.notch = null;
+  renderAll(); refreshCtx();
+}
+
+/* ---------- الفتحات ---------- */
+function subWorldBBox(p, s) {
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const q of s.pts) {
+    const w = mApply(p.M, q[0], q[1]);
+    x0 = Math.min(x0, w[0]); x1 = Math.max(x1, w[0]); y0 = Math.min(y0, w[1]); y1 = Math.max(y1, w[1]);
+  }
+  return { x0, y0, x1, y1 };
+}
+function isNotchPiece(p) {
+  const b = pieceBBox(p);
+  const area = bw(b) * bh(b);
+  for (const q of state.pieces) {
+    if (q === p) continue;
+    const qb = pieceBBox(q);
+    if (b.x0 < qb.x0 - 0.01 || b.x1 > qb.x1 + 0.01 || b.y0 < qb.y0 - 0.01 || b.y1 > qb.y1 + 0.01) continue;
+    const qArea = bw(qb) * bh(qb);
+    if (qArea <= area) continue;
+    const nearEdge = Math.min(Math.abs(b.x0 - qb.x0), Math.abs(b.x1 - qb.x1), Math.abs(b.y0 - qb.y0), Math.abs(b.y1 - qb.y1)) <= 1.5;
+    if (!nearEdge && area > qArea * 0.03) continue;
+    const lc = mApply(mInv(q.M), (b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2);
+    for (const s of q.baseSubs) if (s.closed && pointInPoly(lc, s.pts)) return q;
+  }
+  return null;
+}
+function notchInfo() {
+  if (!state.notch) return null;
+  const p = byId(state.notch.pieceId);
+  if (!p) return null;
+  if (state.notch.si < 0) {
+    const b = pieceBBox(p);
+    const host = byId(state.notch.hostId) || isNotchPiece(p);
+    const wide = bw(b) >= bh(b);
+    return { kind: 'piece', p, host, bb: b, wAxis: wide ? 'x' : 'y', dAxis: wide ? 'y' : 'x', curW: wide ? bw(b) : bh(b), curD: wide ? bh(b) : bw(b), sx: 1, sy: 1, si: -1 };
+  }
+  const s = p.baseSubs[state.notch.si];
+  if (!s) return null;
+  const bb = localBBox([s]);
+  const wbb = subWorldBBox(p, s);
+  const rot = Math.abs(p.M.b) > Math.abs(p.M.a);
+  const wide = bw(wbb) >= bh(wbb);
+  const wAxis = (wide === rot) ? 'y' : 'x';
+  const dAxis = wAxis === 'x' ? 'y' : 'x';
+  const sx = Math.abs(p.kx) || 1, sy = Math.abs(p.ky) || 1;
+  const curW = (wAxis === 'x' ? bw(bb) * sx : bh(bb) * sy);
+  const curD = (dAxis === 'x' ? bw(bb) * sx : bh(bb) * sy);
+  return { kind: 'sub', p, si: state.notch.si, bb, wAxis, dAxis, curW, curD, sx, sy };
+}
+function setNotchSize(widthMM, depthMM) {
+  const info = notchInfo();
+  if (!info) return;
+  if (info.kind === 'piece') { setNotchPieceSize(info.p, info.host, widthMM, depthMM); return; }
+  const p = info.p, si = info.si, bb = info.bb, wAxis = info.wAxis, dAxis = info.dAxis;
+  const s = p.baseSubs[si];
+  const pl = p.lbb;
+  const scaleW = wAxis === 'x' ? info.sx : info.sy;
+  const scaleD = dAxis === 'x' ? info.sx : info.sy;
+  const localW = wAxis === 'x' ? bw(bb) : bh(bb);
+  const localD = dAxis === 'x' ? bw(bb) : bh(bb);
+  const kw = localW > 1e-6 ? Math.max(0.2, widthMM) / scaleW / localW : 1;
+  const kd = localD > 1e-6 ? Math.max(0.2, depthMM) / scaleD / localD : 1;
+  let wc, anchor;
+  if (wAxis === 'x') wc = (bb.x0 + bb.x1) / 2; else wc = (bb.y0 + bb.y1) / 2;
+  if (dAxis === 'y') anchor = Math.abs(bb.y0 - pl.y0) <= Math.abs(pl.y1 - bb.y1) ? bb.y0 : bb.y1;
+  else anchor = Math.abs(bb.x0 - pl.x0) <= Math.abs(pl.x1 - bb.x1) ? bb.x0 : bb.x1;
+  const pts = s.pts.map((q) => {
+    let x = q[0], y = q[1];
+    if (wAxis === 'x') x = wc + (x - wc) * kw; else y = wc + (y - wc) * kw;
+    if (dAxis === 'y') y = anchor + (y - anchor) * kd; else x = anchor + (x - anchor) * kd;
+    return [x, y];
+  });
+  p.baseSubs = p.baseSubs.slice();
+  p.baseSubs[si] = { closed: s.closed, pts };
+  p.lbb = localBBox(p.baseSubs);
+  refreshEl(p);
+  refreshCtxValues();
+}
+function setNotchPieceSize(p, host, widthMM, depthMM) {
+  const b0 = pieceBBox(p);
+  const hb = host ? pieceBBox(host) : b0;
+  const wide = bw(b0) >= bh(b0);
+  const dists = { t: Math.abs(b0.y0 - hb.y0), b: Math.abs(hb.y1 - b0.y1), l: Math.abs(b0.x0 - hb.x0), r: Math.abs(hb.x1 - b0.x1) };
+  const side = Object.keys(dists).sort((a, c) => dists[a] - dists[c])[0];
+  if (wide) { setPieceW(p, widthMM); setPieceH(p, depthMM); } else { setPieceW(p, depthMM); setPieceH(p, widthMM); }
+  const b1 = pieceBBox(p);
+  if (side === 't') { p.ty += b0.y0 - b1.y0; p.tx += (b0.x0 + b0.x1) / 2 - (b1.x0 + b1.x1) / 2; }
+  else if (side === 'b') { p.ty += b0.y1 - b1.y1; p.tx += (b0.x0 + b0.x1) / 2 - (b1.x0 + b1.x1) / 2; }
+  else if (side === 'l') { p.tx += b0.x0 - b1.x0; p.ty += (b0.y0 + b0.y1) / 2 - (b1.y0 + b1.y1) / 2; }
+  else { p.tx += b0.x1 - b1.x1; p.ty += (b0.y0 + b0.y1) / 2 - (b1.y0 + b1.y1) / 2; }
+  syncM(p); refreshEl(p); refreshCtxValues();
+}
+function deleteNotch() {
+  const info = notchInfo();
+  if (!info) return;
+  snap();
+  if (info.kind === 'piece') {
+    state.pieces = state.pieces.filter((q) => q.id !== info.p.id);
+  } else {
+    const p = info.p;
+    p.baseSubs = p.baseSubs.filter((_, i) => i !== info.si);
+    p.lbb = localBBox(p.baseSubs);
+  }
+  state.notch = null;
+  renderAll(); refreshCtx();
+  toast('حُذفت الفتحة');
+}
+function drawNotchPreview(gg) {
+  overlay.querySelectorAll('.np').forEach((n) => n.remove());
+  const z = state.cam.z;
+  const l = document.createElementNS(SVGNS, 'line');
+  l.setAttribute('class', 'np');
+  l.setAttribute('x1', gg.startW[0]); l.setAttribute('y1', gg.startW[1]);
+  l.setAttribute('x2', gg.cur[0]); l.setAttribute('y2', gg.cur[1]);
+  l.setAttribute('stroke', '#4fd18b');
+  l.setAttribute('stroke-width', String(3 / z));
+  l.setAttribute('stroke-linecap', 'round');
+  overlay.appendChild(l);
+}
+function createNotchFromDraw(gg) {
+  overlay.querySelectorAll('.np').forEach((n) => n.remove());
+  const p = gg.p;
+  const wb = pieceBBox(p);
+  const a = gg.startW, b = gg.curW || gg.cur;
+  const mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+  const dists = { t: Math.abs(mid[1] - wb.y0), b: Math.abs(mid[1] - wb.y1), l: Math.abs(mid[0] - wb.x0), r: Math.abs(mid[0] - wb.x1) };
+  const side = Object.keys(dists).sort((k1, k2) => dists[k1] - dists[k2])[0];
+  let wMM = side === 't' || side === 'b' ? Math.abs(b[0] - a[0]) : Math.abs(b[1] - a[1]);
+  if (!isFinite(wMM) || wMM < 3) wMM = 6;
+  wMM = Math.max(3, Math.min(80, Math.round(wMM * 2) / 2));
+  const dMM = 3;
+  let world;
+  if (side === 't' || side === 'b') {
+    const y = side === 't' ? wb.y0 : wb.y1;
+    const cx = Math.max(wb.x0 + wMM / 2, Math.min(wb.x1 - wMM / 2, mid[0]));
+    const dy = side === 't' ? dMM : -dMM;
+    world = [[cx - wMM / 2, y], [cx - wMM / 2, y + dy], [cx + wMM / 2, y + dy], [cx + wMM / 2, y]];
+  } else {
+    const x = side === 'l' ? wb.x0 : wb.x1;
+    const cy = Math.max(wb.y0 + wMM / 2, Math.min(wb.y1 - wMM / 2, mid[1]));
+    const dx = side === 'l' ? dMM : -dMM;
+    world = [[x, cy - wMM / 2], [x + dx, cy - wMM / 2], [x + dx, cy + wMM / 2], [x, cy + wMM / 2]];
+  }
+  const inv = mInv(p.M);
+  const pts = world.map((q) => mApply(inv, q[0], q[1]));
+  snap();
+  p.baseSubs = p.baseSubs.concat([{ closed: false, pts }]);
+  p.lbb = localBBox(p.baseSubs);
+  state.sel = [p.id];
+  state.notch = { pieceId: p.id, si: p.baseSubs.length - 1 };
+  state.notchAdd = false;
+  $('#bNotch').classList.remove('on');
+  renderAll(); refreshCtx();
+  toast('أُضيفت فتحة ' + ar(fmt(wMM)) + ' × ' + ar(fmt(dMM)) + ' مم — عدّلها من الخانات');
+}
+
+/* ---------- أشكال جديدة ---------- */
+const shapeName = (k) => ({ rect: 'مستطيل', tri: 'مثلث', circle: 'دائرة', line: 'خط' }[k] || 'شكل');
+function buildShapeSubs(p) {
+  const kind = p.shape.kind, w = p.shape.w, h = p.shape.h;
+  let subs = [];
+  if (kind === 'rect') subs = [{ closed: true, pts: [[-w / 2, -h / 2], [w / 2, -h / 2], [w / 2, h / 2], [-w / 2, h / 2]] }];
+  else if (kind === 'tri') subs = [{ closed: true, pts: [[-w / 2, h / 2], [w / 2, h / 2], [0, -h / 2]] }];
+  else if (kind === 'circle') {
+    const n = Math.max(24, Math.min(360, Math.ceil(w * 6)));
+    const pts = [];
+    for (let i = 0; i < n; i++) { const a = (2 * Math.PI * i) / n; pts.push([(w / 2) * Math.cos(a), (w / 2) * Math.sin(a)]); }
+    subs = [{ closed: true, pts }];
+  } else if (kind === 'line') subs = [{ closed: false, pts: [[-w / 2, 0], [w / 2, 0]] }];
+  p.baseSubs = subs;
+  p.kx = 1; p.ky = 1;
+  p.lbb = localBBox(subs);
+  syncM(p);
+}
+function placeShape(kind, wx, wy) {
+  snap();
+  const p = makePiece([], kind);
+  p.shape = { kind, w: kind === 'line' ? 30 : 20, h: 20 };
+  p.tx = wx; p.ty = wy;
+  buildShapeSubs(p);
+  state.pieces.push(p);
+  state.sel = [p.id];
+  state.notch = null;
+  state.shapeTool = null;
+  $('#shapeSheet').style.display = 'none';
+  renderAll(); refreshCtx();
+  toast('أُضيف ' + shapeName(kind) + ' — اكتب مقاسه من الخانات');
+}
+
+/* ---------- لوحة الأرقام ---------- */
+function fieldBox(label, value, unit, onChange, step) {
+  const box = document.createElement('div');
+  box.className = 'fbox';
+  const l = document.createElement('div'); l.className = 'flabel'; l.textContent = label;
+  const wrap = document.createElement('div'); wrap.className = 'frow';
+  const minus = document.createElement('button'); minus.className = 'fbtn'; minus.textContent = '−';
+  const inp = document.createElement('input'); inp.type = 'number'; inp.step = String(step || 0.5);
+  inp.inputMode = 'decimal'; inp.value = fmt(value);
+  const plus = document.createElement('button'); plus.className = 'fbtn'; plus.textContent = '+';
+  minus.onclick = () => { const v = (parseFloat(inp.value) || 0) - (step || 0.5); inp.value = fmt(v); onChange(v); };
+  plus.onclick = () => { const v = (parseFloat(inp.value) || 0) + (step || 0.5); inp.value = fmt(v); onChange(v); };
+  inp.onchange = () => { const v = parseFloat(inp.value); if (isFinite(v)) onChange(v); };
+  wrap.append(minus, inp, plus);
+  box.append(l, wrap);
+  box._input = inp;
+  if (unit) { const u = document.createElement('div'); u.className = 'funit'; u.textContent = unit; box.appendChild(u); }
+  return box;
+}
+function refreshCtx() {
+  const ctx = $('#ctx'), fields = $('#ctxFields'), name = $('#ctxName');
+  fields.textContent = '';
+  const info = notchInfo();
+  if (info) {
+    name.textContent = 'فتحة محددة: ' + ar(fmt(info.curW)) + ' × ' + ar(fmt(info.curD)) + ' مم';
+    fields.appendChild(fieldBox('العرض', info.curW, 'مم', (v) => setNotchSize(v, notchInfo().curD)));
+    fields.appendChild(fieldBox('العمق', info.curD, 'مم', (v) => setNotchSize(notchInfo().curW, v)));
+    const del = document.createElement('button');
+    del.className = 'fdel';
+    del.textContent = 'حذف الفتحة';
+    del.onclick = deleteNotch;
+    fields.appendChild(del);
+    ctx.classList.add('on');
+    return;
+  }
+  const list = selPieces();
+  if (list.length === 1) {
+    const p = list[0], b = pieceBBox(p), sz = pieceSize(p);
+    name.textContent = (p.shape ? shapeName(p.shape.kind) : 'قطعة') + ': ' + ar(fmt(sz.w)) + ' × ' + ar(fmt(sz.h)) + ' مم';
+    fields.appendChild(fieldBox('العرض', sz.w, 'مم', (v) => { snap(); setPieceW(p, v); }));
+    fields.appendChild(fieldBox('الارتفاع', sz.h, 'مم', (v) => { snap(); setPieceH(p, v); }));
+    fields.appendChild(fieldBox('س', b.x0, 'مم', (v) => { snap(); setPieceX(p, v); }));
+    fields.appendChild(fieldBox('ص', b.y0, 'مم', (v) => { snap(); setPieceY(p, v); }));
+    fields.appendChild(fieldBox('الدوران', p.rot, '°', (v) => { snap(); setPieceRot(p, v); }, 15));
+    ctx.classList.add('on');
+    return;
+  }
+  if (list.length > 1) {
+    const b = unionBBox(list);
+    name.textContent = ar(String(list.length)) + ' قطع محددة — استخدم «تجميع» لجمعها في قطعة';
+    fields.appendChild(fieldBox('س', b.x0, 'مم', (v) => { snap(); const d = v - pieceBBox(list[0]).x0; list.forEach((p) => setPieceX(p, pieceBBox(p).x0 + d)); }));
+    fields.appendChild(fieldBox('ص', b.y0, 'مم', (v) => { snap(); const d = v - pieceBBox(list[0]).y0; list.forEach((p) => setPieceY(p, pieceBBox(p).y0 + d)); }));
+    ctx.classList.add('on');
+    return;
+  }
+  ctx.classList.remove('on');
+}
+function refreshCtxValues() {
+  const inputs = $('#ctxFields').querySelectorAll('input');
+  const nameEl = $('#ctxName');
+  const info = notchInfo();
+  const list = selPieces();
+  if (!inputs.length) return;
+  if (info && inputs.length >= 2) {
+    inputs[0].value = fmt(info.curW); inputs[1].value = fmt(info.curD);
+    if (nameEl) nameEl.textContent = 'فتحة محددة: ' + ar(fmt(info.curW)) + ' × ' + ar(fmt(info.curD)) + ' مم';
+    return;
+  }
+  if (list.length === 1) {
+    const p = list[0], b = pieceBBox(p), sz = pieceSize(p);
+    const vals = [sz.w, sz.h, b.x0, b.y0, p.rot];
+    inputs.forEach((inp, i) => { if (i < vals.length && document.activeElement !== inp) inp.value = fmt(vals[i]); });
+    if (nameEl) nameEl.textContent = (p.shape ? shapeName(p.shape.kind) : 'قطعة') + ': ' + ar(fmt(sz.w)) + ' × ' + ar(fmt(sz.h)) + ' مم';
+  }
+}
+
+/* ---------- التصدير ---------- */
+function bake(list) {
+  const out = [];
+  for (const p of list) for (const s of p.baseSubs) out.push({ closed: s.closed, pts: s.pts.map((q) => mApply(p.M, q[0], q[1])) });
+  return out;
+}
+function stamp() {
+  const d = new Date();
+  const p = (n) => String(n).padStart(2, '0');
+  return d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + '-' + p(d.getHours()) + p(d.getMinutes());
+}
+function download(text, name, mime) {
+  const blob = new Blob([text], { type: mime + ';charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = name;
+  document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 2000);
+  toast('حُفظ الملف: ' + name, 3200);
+}
+function exportSVG() {
+  const list = state.sel.length ? selPieces() : state.pieces;
+  if (!list.length) return toast('لا يوجد شيء للتصدير');
+  const subs = bake(list);
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const s of subs) for (const q of s.pts) { x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); y0 = Math.min(y0, q[1]); y1 = Math.max(y1, q[1]); }
+  const W = x1 - x0, H = y1 - y0;
+  const moved = subs.map((s) => ({ closed: s.closed, pts: s.pts.map((q) => [q[0] - x0, q[1] - y0]) }));
+  const d = subsToD(moved);
+  const svg = '<?xml version="1.0" encoding="UTF-8"?>\n' +
+    '<svg xmlns="http://www.w3.org/2000/svg" width="' + W.toFixed(3) + 'mm" height="' + H.toFixed(3) + 'mm" viewBox="0 0 ' + W.toFixed(3) + ' ' + H.toFixed(3) + '">\n' +
+    '<g fill="none" stroke="#000000" stroke-width="0.1">\n<path d="' + d + '"/>\n</g>\n</svg>\n';
+  download(svg, 'rasm-' + stamp() + '.svg', 'image/svg+xml');
+}
+function exportDXF() {
+  const list = state.sel.length ? selPieces() : state.pieces;
+  if (!list.length) return toast('لا يوجد شيء للتصدير');
+  const subs = bake(list);
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const s of subs) for (const q of s.pts) { x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); y0 = Math.min(y0, q[1]); y1 = Math.max(y1, q[1]); }
+  const L = [];
+  const w = (c, v) => { L.push(String(c), String(v)); };
+  w(0, 'SECTION'); w(2, 'HEADER');
+  w(9, '$ACADVER'); w(1, 'AC1015');
+  w(9, '$INSUNITS'); w(70, 4);
+  w(9, '$MEASUREMENT'); w(70, 1);
+  w(9, '$EXTMIN'); w(10, '0.0'); w(20, '0.0'); w(30, '0.0');
+  w(9, '$EXTMAX'); w(10, (x1 - x0).toFixed(4)); w(20, (y1 - y0).toFixed(4)); w(30, '0.0');
+  w(0, 'ENDSEC');
+  w(0, 'SECTION'); w(2, 'TABLES');
+  w(0, 'TABLE'); w(2, 'LAYER'); w(70, 1);
+  w(0, 'LAYER'); w(2, '0'); w(70, 0); w(62, 7); w(6, 'CONTINUOUS');
+  w(0, 'ENDTAB'); w(0, 'ENDSEC');
+  w(0, 'SECTION'); w(2, 'ENTITIES');
+  for (const s of subs) {
+    const pts = s.pts;
+    if (pts.length < 2) continue;
+    w(0, 'LWPOLYLINE'); w(100, 'AcDbEntity'); w(8, '0'); w(100, 'AcDbPolyline');
+    w(90, pts.length); w(70, s.closed ? 1 : 0); w(43, '0.0');
+    for (const q of pts) { w(10, (q[0] - x0).toFixed(4)); w(20, ((y1 - q[1])).toFixed(4)); }
+  }
+  w(0, 'ENDSEC'); w(0, 'EOF');
+  download(L.join('\r\n') + '\r\n', 'rasm-' + stamp() + '.dxf', 'application/dxf');
+}
+
+/* ---------- تحميل الملفات ---------- */
+function resetScene() {
+  state.pieces = []; state.sel = []; state.notch = null; state.history = []; state.hi = -1;
+  renderAll(); refreshCtx(); refreshUndoBtns();
+}
+function loadText(text, name, append) {
+  let res;
+  const head = text.slice(0, 4000);
+  if (/<svg[\s>]/i.test(text) || /<svg[\s>]/i.test(head)) res = importSVG(text, name);
+  else if (/SECTION/.test(head) && /(ENTITIES|LWPOLYLINE|POLYLINE|LINE|ARC|CIRCLE)/.test(text)) res = importDXF(text);
+  else throw new Error('لم أتعرف على الملف. يجب أن يكون SVG أو DXF.');
+  if (!res.pieces.length) throw new Error('لم أجد أي رسم داخل الملف.');
+  if (!append) { state.pieces = []; state.sel = []; state.notch = null; }
+  state.pieces = state.pieces.concat(res.pieces);
+  state.fileName = name || 'رسم';
+  state.fileNote = res.note;
+  state.history = []; state.hi = -1;
+  snap();
+  renderAll(); refreshCtx();
+  fitView();
+  updateTop();
+  return res.pieces.length;
+}
+function readFiles(files) {
+  const list = Array.from(files || []);
+  if (!list.length) return;
+  let done = 0, first = true, errors = [];
+  list.forEach((f, idx) => {
+    const r = new FileReader();
+    r.onload = () => {
+      try {
+        loadText(String(r.result), f.name, !first && list.length > 1);
+        if (first) first = false;
+        done++;
+        if (done === list.length) toast('فُتح: ' + list.map((x) => x.name).join('، ') + ' — ' + ar(String(state.pieces.length)) + ' قطعة', 3200);
+      } catch (e) {
+        errors.push(f.name + ': ' + e.message);
+        done++;
+        if (errors.length) toast(errors[0], 4200);
+      }
+    };
+    r.onerror = () => { errors.push(f.name + ': تعذّرت قراءة الملف'); };
+    r.readAsText(f);
+  });
+}
+
+/* ---------- الأزرار ---------- */
+function wire() {
+  const on = (sel, fn) => { const el = $(sel); if (el) el.onclick = fn; };
+  on('#bOpen', () => $('#fileIn').click());
+  const fi = $('#fileIn');
+  if (fi) fi.addEventListener('change', (e) => { readFiles(e.target.files); e.target.value = ''; });
+  on('#bPaste', () => { $('#pasteArea').value = ''; $('#sheet').classList.add('on'); setTimeout(() => $('#pasteArea').focus(), 120); });
+  on('#bClose', () => $('#sheet').classList.remove('on'));
+  on('#bClip', async () => {
+    try {
+      const t = await navigator.clipboard.readText();
+      if (t) { $('#pasteArea').value = t; toast('لُصق من الحافظة'); } else toast('الحافظة فارغة');
+    } catch (e) { toast('لم أستطع القراءة من الحافظة — الصق بيدك داخل الصندوق'); }
+  });
+  on('#bLoad', () => {
+    const t = $('#pasteArea').value;
+    if (!t.trim()) return toast('الصندوق فارغ');
+    try { loadText(t, 'لصق', false); $('#sheet').classList.remove('on'); toast('فُتح الرسم — ' + ar(String(state.pieces.length)) + ' قطعة'); }
+    catch (e) { toast(e.message, 4200); }
+  });
+  on('#bFit', fitView);
+  on('#zIn', () => { const v = viewSize(); zoomAt(v.w / 2, v.h / 2, 1.3); });
+  on('#zOut', () => { const v = viewSize(); zoomAt(v.w / 2, v.h / 2, 1 / 1.3); });
+  on('#bAdd', () => {
+    state.addMode = !state.addMode;
+    $('#bAdd').classList.toggle('on', state.addMode);
+    if (state.addMode) toast('وضع الإضافة: المس القطع واحدة بعد الأخرى لتجمعها');
+  });
+  on('#bSelAll', () => { state.sel = state.pieces.map((p) => p.id); state.notch = null; renderAll(); refreshCtx(); });
+  on('#bRot', rotateSel);
+  on('#bFlipH', () => flipSel('h'));
+  on('#bFlipV', () => flipSel('v'));
+  on('#bDup', dupSel);
+  on('#bDel', delSel);
+  on('#bGroup', groupSel);
+  on('#bUngroup', ungroupSel);
+  on('#bUndo', undo);
+  on('#bRedo', redo);
+  on('#bSvg', exportSVG);
+  on('#bDxf', exportDXF);
+  on('#bNotch', () => {
+    if (!selPieces().length) return toast('حدد القطعة أولاً');
+    state.notchAdd = !state.notchAdd;
+    $('#bNotch').classList.toggle('on', state.notchAdd);
+    toast(state.notchAdd ? 'ارسم بإصبعك على حافة القطعة مكان الفتحة الجديدة' : 'أُلغي وضع الفتحة');
+  });
+  on('#bShape', () => { $('#shapeSheet').classList.add('on'); });
+  on('#bShapeClose', () => { $('#shapeSheet').classList.remove('on'); });
+  document.querySelectorAll('[data-shape]').forEach((b) => {
+    b.onclick = () => {
+      state.shapeTool = b.getAttribute('data-shape');
+      document.querySelectorAll('[data-shape]').forEach((x) => x.classList.toggle('on', x === b));
+      $('#shapeSheet').classList.remove('on');
+      toast('المس اللوحة مكان ' + shapeName(state.shapeTool));
+    };
+  });
+}
+function exportDxf() { exportDXF(); }
+
+function resize() {
+  const r = stage.getBoundingClientRect();
+  stage.setAttribute('viewBox', '0 0 ' + Math.max(1, r.width) + ' ' + Math.max(1, r.height));
+}
+window.addEventListener('resize', () => { resize(); paintSel(); });
+
+function boot() {
+  resize();
+  wire();
+  applyCam();
+  updateTop();
+  refreshCtx();
+  refreshUndoBtns();
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  }
+}
+boot();
+
+</script>
+</body>
+</html>
