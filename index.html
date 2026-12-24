@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#14161a">
 <title>رسم — محرر رسومات لملفات الليزر</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2314161a'/%3E%3Cpath d='M14 46 L30 14 L50 46 Z' fill='none' stroke='%23ffb545' stroke-width='5'/%3E%3C/svg%3E">
 <style>
 :root{--bg:#14161a;--panel:#1e2128;--panel2:#272b34;--line:#3a3f4b;--ink:#f2f3f5;--dim:#9aa1ad;--acc:#ffb545;--sel:#ff8a3d}
@@ -14,7 +16,11 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--
   user-select:none;-webkit-user-select:none;overscroll-behavior:none}
 #app{display:flex;flex-direction:column;height:100%;height:100dvh}
 #top{flex:0 0 auto;padding:7px 12px 6px;background:var(--panel);border-bottom:1px solid var(--line)}
-#l1{font-size:12px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#topRow{display:flex;align-items:center;gap:8px}
+#l1{flex:1 1 auto;font-size:12px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#bAddFile,#bLock{flex:0 0 auto;height:32px;padding:0 11px;border-radius:9px;border:1px solid var(--line);
+  background:var(--panel2);color:var(--ink);font-family:inherit;font-size:13px;font-weight:700}
+#bLock.on{background:var(--acc);color:#14161a;border-color:var(--acc)}
 #l2{font-size:19px;font-weight:700;margin-top:2px;line-height:1.35}
 #l2 .big{color:var(--acc);font-size:22px}
 #l3{font-size:12px;color:var(--dim);margin-top:2px;min-height:15px}
@@ -28,6 +34,44 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--
 #toast.on{opacity:1}
 #panel{flex:0 0 auto;background:var(--panel);border-top:1px solid var(--line);padding:7px 7px 0;
   padding-bottom:calc(7px + env(safe-area-inset-bottom,0px))}
+
+/* ===== شريطان جانبيان ===== */
+.rail{position:fixed;top:0;bottom:0;width:76px;display:flex;flex-direction:column;
+  gap:4px;padding:6px 5px calc(10px + env(safe-area-inset-bottom,0px));overflow:hidden;
+  background:var(--panel);z-index:20;transition:transform .18s ease}
+.railBody{display:flex;flex-direction:column;gap:4px;overflow-y:auto;flex:1 1 auto;min-height:0}
+#railR{right:0;border-left:1px solid var(--line)}
+#railL{left:0;border-right:1px solid var(--line)}
+.rail button{height:48px;min-height:48px;font-size:10.5px;padding:0;border-radius:11px;
+  border:1px solid var(--line);background:var(--panel2);color:var(--ink);font-family:inherit;
+  font-weight:600;line-height:1.1;display:flex;flex-direction:column;align-items:center;
+  justify-content:center;gap:2px}
+.rail button.on{background:#153243;border-color:#2c7fa8;color:#bfe6ff}
+.rail .ico{font-size:17px}
+.railFoot{display:flex;flex-direction:column;gap:4px;border-top:1px solid var(--line);padding-top:5px;flex:0 0 auto}
+#app{padding-right:76px;padding-left:76px}
+body.offR #railR{transform:translateX(110%);pointer-events:none}
+body.offL #railL{transform:translateX(-110%);pointer-events:none}
+body.offR #app{padding-right:0}
+body.offL #app{padding-left:0}
+#bRailR,#bRailL{position:fixed;top:50%;transform:translateY(-50%);z-index:22;width:26px;height:64px;
+  border:1px solid var(--line);background:var(--panel2);color:var(--ink);font-size:15px;font-family:inherit;padding:0}
+#bRailR{right:76px;border-radius:10px 0 0 10px;border-right:0}
+#bRailL{left:76px;border-radius:0 10px 10px 0;border-left:0}
+body.offR #bRailR{right:0}
+body.offL #bRailL{left:0}
+#docs{display:none;gap:6px;align-items:center;padding:0 1px 6px}
+#docs.on{display:flex}
+#docBtns{display:flex;gap:5px;flex:0 0 auto}
+#docBtns button{height:34px;padding:0 9px;border-radius:9px;border:1px solid var(--line);
+  background:var(--panel2);color:var(--ink);font-family:inherit;font-size:12px;font-weight:700}
+#docChips{display:flex;gap:5px;overflow-x:auto;flex:1 1 auto}
+.chip{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 6px 0 10px;border-radius:9px;
+  border:1px solid var(--line);background:var(--panel2);color:var(--ink);font-family:inherit;
+  font-size:12px;white-space:nowrap;flex:0 0 auto}
+.chip.on{background:var(--acc);color:#14161a;border-color:var(--acc)}
+.chipX{padding:0 4px;font-size:13px;opacity:.85}
+.chipEye{padding:0 3px;font-size:12px}
 #ctx{display:none;padding:0 1px 6px}
 #ctx.on{display:block}
 #ctxName{font-size:13px;color:var(--acc);font-weight:700;margin-bottom:5px}
@@ -40,16 +84,28 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--
 .frow input{width:100%;min-width:44px;height:34px;font-size:16px;text-align:center;border-radius:8px;
   border:1px solid var(--line);background:#14161a;color:var(--ink);font-family:inherit;padding:0 2px}
 .funit{font-size:10px;color:var(--dim);text-align:center}
+.fbtns{display:flex;flex-wrap:wrap;gap:6px;flex:1 1 100%}
+.fbig{flex:1 1 30%;min-height:42px;font-size:14px;font-weight:600;border-radius:11px;
+  border:1px solid #6b4a2a;background:#2a2016;color:#ffd9a8}
+.fbig.on{background:#4a3418;border-color:#c98a3a}
 .fdel{flex:0 0 auto;align-self:stretch;min-width:96px;border-radius:11px;border:1px solid #5a3038;
   background:#3a2226;color:#ff9b9b;font-family:inherit;font-size:13px;font-weight:700}
-#bar{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}
-#bar button{height:54px;border-radius:11px;border:1px solid var(--line);background:var(--panel2);
-  color:var(--ink);font-family:inherit;font-size:11.5px;font-weight:600;line-height:1.15;
-  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:1px}
-#bar button .ico{font-size:16px;line-height:1}
-#bar button:active{background:#343a46}
-#bar button.on{background:var(--acc);color:#14161a;border-color:var(--acc)}
-#bar button:disabled{opacity:.32}
+#snapRep{display:none;position:absolute;left:8px;right:8px;top:8px;z-index:9;
+  background:#12202b;border:1px solid #2c7fa8;border-radius:12px;padding:8px 10px;
+  font-size:12.5px;line-height:1.55;color:#cfeaff;box-shadow:0 6px 18px rgba(0,0,0,.45)}
+#snapRep.on{display:block}
+#snapRep b{color:#7fd0ff}
+#snapRep .x{float:left;color:#9fc6dd;padding:0 4px}
+#bSnap.on{background:#153243;border-color:#2c7fa8;color:#bfe6ff}
+
+  align-content:start;gap:4px;padding:6px 5px calc(10px + env(safe-area-inset-bottom,0px));
+  overflow-y:auto;background:var(--panel);border-left:1px solid var(--line);z-index:20;
+  transition:transform .18s ease}
+  border-radius:10px 0 0 10px;border:1px solid var(--line);border-right:0;background:var(--panel2);
+  color:var(--ink);font-size:15px;font-family:inherit;padding:0}
+.rail button .ico{font-size:16px;line-height:1}
+.rail button.on{background:var(--acc);color:#14161a;border-color:var(--acc)}
+.rail button:disabled{opacity:.32}
 .sheet{position:fixed;inset:0;background:rgba(10,11,14,.72);display:none;align-items:flex-end;z-index:20}
 .sheet.on{display:flex}
 .sheetBox{width:100%;background:var(--panel);border-radius:16px 16px 0 0;padding:14px 14px 18px;
@@ -72,7 +128,11 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--
 <body>
 <div id="app">
   <div id="top">
-    <div id="l1">لم يُفتح ملف بعد</div>
+    <div id="topRow">
+      <div id="l1">لم يُفتح ملف بعد</div>
+      <button id="bLock">حر</button>
+      <button id="bAddFile">＋ ملف</button>
+    </div>
     <div id="l2">افتح ملف SVG أو DXF</div>
     <div id="l3"></div>
   </div>
@@ -94,37 +154,54 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--
       </g>
     </svg>
     <div id="hint">لم يُفتح ملف بعد.<br>اضغط «فتح» لملف SVG أو DXF من ذاكرة الهاتف،<br>أو «لصق» لتلصق كود الملف.</div>
+    <div id="snapRep"></div>
     <div id="toast"></div>
   </div>
+  <button id="bRailR" title="طيّ">›</button>
+  <button id="bRailL" title="طيّ">‹</button>
   <div id="panel">
+    <div id="docs">
+      <div id="docBtns">
+        <button id="bOnOrigin">على الأصل</button>
+        <button id="bBeside">بجانبه</button>
+      </div>
+      <div id="docChips"></div>
+    </div>
     <div id="ctx">
       <div id="ctxName">—</div>
       <div id="ctxFields"></div>
     </div>
-    <div id="bar">
+    <div id="railR" class="rail">
+      <div class="railBody">
       <button id="bOpen"><span class="ico">📂</span><span>فتح</span></button>
+      <button id="bShape"><span class="ico">◻</span><span>شكل</span></button>
       <button id="bPaste"><span class="ico">📋</span><span>لصق</span></button>
-      <button id="bFit"><span class="ico">⤢</span><span>ملاءمة</span></button>
-      <button id="bAdd"><span class="ico">＋</span><span>إضافة</span></button>
+      <button id="bNotch"><span class="ico">⌄</span><span>فتحة/لسان</span></button>
+    </div>
+    <div id="railL" class="rail">
+      <div class="railBody">
       <button id="bSelAll"><span class="ico">▣</span><span>الكل</span></button>
-
+      <button id="bFit"><span class="ico">⤢</span><span>ملاءمة</span></button>
+      <button id="zIn"><span class="ico">＋</span><span>تكبير</span></button>
+      <button id="zOut"><span class="ico">−</span><span>تصغير</span></button>
       <button id="bRot"><span class="ico">⟳</span><span>تدوير ٩٠</span></button>
       <button id="bFlipH"><span class="ico">⇋</span><span>قلب أفقي</span></button>
       <button id="bFlipV"><span class="ico">⇅</span><span>قلب رأسي</span></button>
       <button id="bDup"><span class="ico">⧉</span><span>نسخ</span></button>
       <button id="bDel"><span class="ico">🗑</span><span>حذف</span></button>
-
-      <button id="bNotch"><span class="ico">⌄</span><span>فتحة</span></button>
-      <button id="bShape"><span class="ico">◻</span><span>شكل</span></button>
       <button id="bGroup"><span class="ico">⛓</span><span>تجميع</span></button>
       <button id="bUngroup"><span class="ico">✂</span><span>فك</span></button>
-      <button id="zIn"><span class="ico">＋</span><span>تكبير</span></button>
-
-      <button id="bUndo"><span class="ico">↶</span><span>تراجع</span></button>
-      <button id="bRedo"><span class="ico">↷</span><span>إعادة</span></button>
-      <button id="zOut"><span class="ico">−</span><span>تصغير</span></button>
-      <button id="bSvg"><span class="ico">⇩</span><span>SVG</span></button>
-      <button id="bDxf"><span class="ico">⇩</span><span>DXF</span></button>
+      <button id="bStraight"><span class="ico">▭</span><span>استقامة</span></button>
+      <button id="bSmooth"><span class="ico">◠</span><span>تنعيم</span></button>
+      <button id="bSnap" class="on"><span class="ico">⊕</span><span>التقاط</span></button>
+      <button id="bClear"><span class="ico">◌</span><span>إلغاء التظليل</span></button>
+      </div>
+      <div class="railFoot">
+        <button id="bUndo"><span class="ico">↶</span><span>تراجع</span></button>
+        <button id="bRedo"><span class="ico">↷</span><span>إعادة</span></button>
+        <button id="bSvg"><span class="ico">⇩</span><span>SVG</span></button>
+        <button id="bDxf"><span class="ico">⇩</span><span>DXF</span></button>
+      </div>
     </div>
   </div>
 </div>
@@ -165,10 +242,13 @@ const MM_PER_PX = 25.4 / 96;
 const $ = (s) => document.querySelector(s);
 const SVGNS = 'http://www.w3.org/2000/svg';
 
+let appendNext = false;
 const state = {
   pieces: [], sel: [], notch: null, notchAdd: false, shapeTool: null,
   history: [], hi: -1, cam: { x: 0, y: 0, z: 2 },
-  fileName: '', fileNote: '', nextId: 1, rev: 0
+  fileName: '', fileNote: '', nextId: 1, rev: 0,
+  docs: [], docSeq: 0, lock: null, tab: null, tabAdd: false,
+  edge: null, snapOn: true, snapTol: 2, snapInfo: null, hideMarks: false, chain: null
 };
 
 /* ---------- مصفوفات ---------- */
@@ -430,8 +510,8 @@ function importSVG(text, name) {
 }
 
 /* ---------- القطع ---------- */
-function makePiece(baseSubs, label) {
-  const p = { id: state.nextId++, baseSubs, kx: 1, ky: 1, rot: 0, tx: 0, ty: 0, M: mCopy(M_ID), lbb: null, label: label || '', shape: null };
+function makePiece(baseSubs, label, g) {
+  const p = { id: state.nextId++, baseSubs, kx: 1, ky: 1, rot: 0, tx: 0, ty: 0, M: mCopy(M_ID), lbb: null, label: label || '', shape: null, g: g || null, layer: '0' };
   p.lbb = localBBox(baseSubs);
   syncM(p);
   return p;
@@ -464,13 +544,75 @@ const bh = (b) => b.y1 - b.y0;
 const byId = (id) => state.pieces.find((p) => p.id === id);
 const selPieces = () => state.sel.map(byId).filter(Boolean);
 const r3 = (v) => Math.round(v * 1000) / 1000;
+/* ---------- أقواس حقيقية (bulge) ---------- */
+function bulgeCenter(a, b, bl) {
+  const dx = b[0] - a[0], dy = b[1] - a[1];
+  const c = Math.hypot(dx, dy);
+  if (c < 1e-9 || !bl) return null;
+  const th = 4 * Math.atan(bl);
+  const r = c / (2 * Math.sin(Math.abs(th) / 2));
+  const mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2;
+  const h = Math.sqrt(Math.max(0, r * r - (c / 2) * (c / 2)));
+  const ux = -dy / c, uy = dx / c;
+  const s = bl >= 0 ? 1 : -1;
+  return { cx: mx + ux * h * s, cy: my + uy * h * s, r, th };
+}
+function arcMidPts(a, b, bl, n) {
+  const inf = bulgeCenter(a, b, bl);
+  if (!inf) return [];
+  const a0 = Math.atan2(a[1] - inf.cy, a[0] - inf.cx);
+  const out = [];
+  for (let i = 1; i < n; i++) {
+    const ang = a0 + inf.th * (i / n);
+    out.push([inf.cx + inf.r * Math.cos(ang), inf.cy + inf.r * Math.sin(ang)]);
+  }
+  return out;
+}
+function fitCircle(pts) {
+  let n = pts.length;
+  let sx = 0, sy = 0, sxx = 0, syy = 0, sxy = 0, sxz = 0, syz = 0, sz = 0;
+  for (const q of pts) {
+    const x = q[0], y = q[1], z = x * x + y * y;
+    sx += x; sy += y; sxx += x * x; syy += y * y; sxy += x * y;
+    sxz += x * z; syz += y * z; sz += z;
+  }
+  const A = [[sxx, sxy, sx], [sxy, syy, sy], [sx, sy, n]];
+  const B = [-sxz, -syz, -sz];
+  const det3 = (m) => m[0][0] * (m[1][1] * m[2][2] - m[1][2] * m[2][1])
+    - m[0][1] * (m[1][0] * m[2][2] - m[1][2] * m[2][0])
+    + m[0][2] * (m[1][0] * m[2][1] - m[1][1] * m[2][0]);
+  const D = det3(A);
+  if (Math.abs(D) < 1e-12) return null;
+  const rep = (col) => A.map((row, i) => row.map((v, j) => (j === col ? B[i] : v)));
+  const Dx = det3(rep(0)), Dy = det3(rep(1)), Dz = det3(rep(2));
+  const cx = Dx / D / 2, cy = Dy / D / 2;
+  const r2 = Math.sqrt(Math.max(0, cx * cx + cy * cy - Dz / D));
+  return { cx, cy, r: r2 };
+}
+function chainDev(pts, cx, cy, r) {
+  let m = 0;
+  for (const q of pts) m = Math.max(m, Math.abs(Math.hypot(q[0] - cx, q[1] - cy) - r));
+  return m;
+}
 function subsToD(subs) {
   let d = '';
   for (const s of subs) {
     const p = s.pts;
     if (!p || p.length < 2) continue;
     d += 'M' + r3(p[0][0]) + ' ' + r3(p[0][1]);
-    for (let i = 1; i < p.length; i++) d += 'L' + r3(p[i][0]) + ' ' + r3(p[i][1]);
+    for (let i = 1; i < p.length; i++) {
+      const bl = s.bulges && s.bulges[i - 1];
+      if (bl) {
+        const inf = bulgeCenter(p[i - 1], p[i], bl);
+        if (inf) {
+          const large = Math.abs(inf.th) > Math.PI ? 1 : 0;
+          const sweep = bl > 0 ? 0 : 1;
+          d += 'A' + r3(inf.r) + ' ' + r3(inf.r) + ' 0 ' + large + ' ' + sweep + ' ' + r3(p[i][0]) + ' ' + r3(p[i][1]);
+          continue;
+        }
+      }
+      d += 'L' + r3(p[i][0]) + ' ' + r3(p[i][1]);
+    }
     if (s.closed) d += 'Z';
   }
   return d;
@@ -502,10 +644,11 @@ function importDXF(text) {
     if (code !== 0) { i++; continue; }
     const type = String(val).trim().toUpperCase();
     if (type === 'LWPOLYLINE') {
-      const e = { pts: [], closed: false };
+      const e = { pts: [], closed: false, layer: '0' };
       let j = i + 1, cx = null;
       while (j < pairs.length && pairs[j][0] !== 0) {
         const c = pairs[j][0], v = pairs[j][1];
+        if (c === 8) e.layer = String(v).trim();
         if (c === 10) cx = parseFloat(v);
         else if (c === 20 && cx !== null) { e.pts.push([cx, parseFloat(v)]); cx = null; }
         else if (c === 70) e.closed = (parseInt(v, 10) & 1) === 1;
@@ -515,9 +658,13 @@ function importDXF(text) {
       i = j; continue;
     }
     if (type === 'POLYLINE') {
-      poly = { pts: [], closed: false };
+      poly = { pts: [], closed: false, layer: '0' };
       let j = i + 1;
-      while (j < pairs.length && pairs[j][0] !== 0) { if (pairs[j][0] === 70) poly.closed = (parseInt(pairs[j][1], 10) & 1) === 1; j++; }
+      while (j < pairs.length && pairs[j][0] !== 0) {
+        if (pairs[j][0] === 70) poly.closed = (parseInt(pairs[j][1], 10) & 1) === 1;
+        if (pairs[j][0] === 8) poly.layer = String(pairs[j][1]).trim();
+        j++;
+      }
       i = j; continue;
     }
     if (type === 'VERTEX' && poly) {
@@ -532,14 +679,15 @@ function importDXF(text) {
     }
     if (type === 'SEQEND' && poly) { if (poly.pts.length > 1) out.push(poly); poly = null; i++; continue; }
     if (type === 'LINE') {
-      let j = i + 1, x1 = 0, y1 = 0, x2 = 0, y2 = 0;
+      let j = i + 1, x1 = 0, y1 = 0, x2 = 0, y2 = 0, layer = '0';
       while (j < pairs.length && pairs[j][0] !== 0) {
         const c = pairs[j][0], v = pairs[j][1];
+        if (c === 8) layer = String(v).trim();
         if (c === 10) x1 = parseFloat(v); else if (c === 20) y1 = parseFloat(v);
         else if (c === 11) x2 = parseFloat(v); else if (c === 21) y2 = parseFloat(v);
         j++;
       }
-      out.push({ pts: [[x1, y1], [x2, y2]], closed: false });
+      out.push({ pts: [[x1, y1], [x2, y2]], closed: false, layer });
       i = j; continue;
     }
     if (type === 'CIRCLE' || type === 'ARC') {
@@ -556,14 +704,14 @@ function importDXF(text) {
         const n = Math.max(24, Math.ceil((Math.abs(a2 - a1) / 360) * 180));
         const pts = [];
         for (let k = 0; k <= n; k++) { const a = ((a1 + ((a2 - a1) * k) / n) * Math.PI) / 180; pts.push([cx + r * Math.cos(a), cy + r * Math.sin(a)]); }
-        out.push({ pts, closed: type === 'CIRCLE' });
+        out.push({ pts, closed: type === 'CIRCLE', layer: '0' });
       }
       i = j; continue;
     }
     i++;
   }
-  const conv = out.map((s) => ({ closed: s.closed, pts: s.pts.map((p) => [p[0] * unitScale, -p[1] * unitScale]) })).filter((s) => s.pts.length > 1);
-  const pieces = conv.map((s) => makePiece([s], 'dxf'));
+  const conv = out.map((s) => ({ closed: s.closed, layer: s.layer || '0', pts: s.pts.map((p) => [p[0] * unitScale, -p[1] * unitScale]) })).filter((s) => s.pts.length > 1);
+  const pieces = conv.map((s) => { const pc = makePiece([{ closed: s.closed, pts: s.pts }], 'dxf'); pc.layer = s.layer; return pc; });
   if (!pieces.length) throw new Error('لم أجد خطوطاً (POLYLINE أو LINE) في ملف DXF.');
   return { pieces, note };
 }
@@ -588,6 +736,7 @@ function renderAll() {
   world.textContent = '';
   elMap.clear();
   for (const p of state.pieces) {
+    if (p.hidden) continue;
     const el = document.createElementNS(SVGNS, 'path');
     el.setAttribute('d', subsToD(p.baseSubs));
     el.setAttribute('fill', 'none');
@@ -599,6 +748,7 @@ function renderAll() {
     world.appendChild(el);
     elMap.set(p.id, el);
   }
+  joint = measureJoint();
   paintSel();
   updateTop();
 }
@@ -635,6 +785,86 @@ function paintSel() {
   t.setAttribute('direction', 'rtl');
   t.textContent = ar(fmt(bw(b))) + ' × ' + ar(fmt(bh(b))) + ' مم';
   overlay.appendChild(t);
+  drawJoint(z);
+  drawTab(z);
+  drawEdge(z);
+}
+
+function drawTab(z) {
+  const ti = tabInfo();
+  if (!ti) return;
+  const p = ti.p, t = ti.t;
+  const ring = ringPts(p, t.ri);
+  const n = ring.length;
+  const cnt = ((t.i1 - t.i0 + n) % n) + 1;
+  const idxs = [];
+  for (let k = 0; k < cnt; k++) idxs.push((t.i0 + k) % n);
+  const world = idxs.map((k) => mApply(p.M, ring[k][0], ring[k][1]));
+  if (world.length < 2) return;
+  let d = 'M' + r3(world[0][0]) + ' ' + r3(world[0][1]);
+  for (let i = 1; i < world.length; i++) d += 'L' + r3(world[i][0]) + ' ' + r3(world[i][1]);
+  const e = document.createElementNS(SVGNS, 'path');
+  e.setAttribute('d', d);
+  e.setAttribute('fill', 'rgba(79,209,139,0.22)');
+  e.setAttribute('stroke', '#4fd18b');
+  e.setAttribute('stroke-width', String(4.5 / z));
+  e.setAttribute('stroke-linecap', 'round');
+  e.setAttribute('stroke-linejoin', 'round');
+  overlay.appendChild(e);
+  // ملصق المقاس عند وجه اللسان
+  const fc = ((t.iC - t.iB + n) % n);
+  let fcx = 0, fcy = 0, m = 0;
+  for (let k = 0; k <= fc; k++) {
+    const q = mApply(p.M, ring[(t.iB + k) % n][0], ring[(t.iB + k) % n][1]);
+    fcx += q[0]; fcy += q[1]; m++;
+  }
+  fcx /= m; fcy /= m;
+  const edgeW = mApply(p.M, t.axis === 'y' ? t.pos : t.edge, t.axis === 'y' ? t.edge : t.pos);
+  let dx = fcx - edgeW[0], dy = fcy - edgeW[1];
+  const dl = Math.hypot(dx, dy) || 1;
+  dx /= dl; dy /= dl;
+  const lab = document.createElementNS(SVGNS, 'text');
+  lab.setAttribute('x', String(fcx + dx * (14 / z)));
+  lab.setAttribute('y', String(fcy + dy * (14 / z) + 4 / z));
+  lab.setAttribute('fill', '#4fd18b');
+  lab.setAttribute('font-size', String(13 / z));
+  lab.setAttribute('font-family', 'system-ui,sans-serif');
+  lab.setAttribute('text-anchor', 'middle');
+  lab.setAttribute('direction', 'rtl');
+  lab.textContent = 'لسان ' + ar(fmt(t.width)) + '×' + ar(fmt(Math.abs(t.depth))) + ' مم';
+  overlay.appendChild(lab);
+}
+function drawJoint(z) {
+  if (!joint) return;
+  const add = (el) => overlay.appendChild(el);
+  const mk = (tag, attrs) => { const e = document.createElementNS(SVGNS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); return e; };
+  if (joint.red && joint.red.length) {
+    for (const run of joint.red) {
+      let d = 'M' + r3(run[0][0]) + ' ' + r3(run[0][1]);
+      for (let i = 1; i < run.length; i++) d += 'L' + r3(run[i][0]) + ' ' + r3(run[i][1]);
+      add(mk('path', { d, fill: 'none', stroke: '#ff4d4d', 'stroke-width': String(4 / z), 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }));
+    }
+  }
+  if (joint.overlapAt && joint.overlapDepth > 0.001) {
+    add(mk('circle', { cx: joint.overlapAt[0], cy: joint.overlapAt[1], r: String(3.4 / z), fill: '#ff4d4d' }));
+    const t1 = mk('text', { x: joint.overlapAt[0] + 6 / z, y: joint.overlapAt[1] - 6 / z, fill: '#ff4d4d',
+      'font-size': String(12 / z), 'font-family': 'system-ui,sans-serif', direction: 'rtl', 'paint-order': 'stroke',
+      stroke: '#14161a', 'stroke-width': String(3 / z) });
+    t1.textContent = 'تداخل ' + ar(joint.overlapDepth.toFixed(1)) + ' مم';
+    add(t1);
+  }
+  if (isFinite(joint.gap) && joint.gap < 6 && joint.gapA && joint.gapB && joint.overlapDepth < 0.001) {
+    add(mk('line', { x1: joint.gapA[0], y1: joint.gapA[1], x2: joint.gapB[0], y2: joint.gapB[1],
+      stroke: '#4db8ff', 'stroke-width': String(2 / z), 'stroke-dasharray': `${4 / z} ${3 / z}` }));
+    add(mk('circle', { cx: joint.gapA[0], cy: joint.gapA[1], r: String(2.4 / z), fill: '#4db8ff' }));
+    add(mk('circle', { cx: joint.gapB[0], cy: joint.gapB[1], r: String(2.4 / z), fill: '#4db8ff' }));
+    const mx = (joint.gapA[0] + joint.gapB[0]) / 2, my = (joint.gapA[1] + joint.gapB[1]) / 2;
+    const t2 = mk('text', { x: mx, y: my - 6 / z, fill: '#4db8ff', 'font-size': String(12 / z),
+      'font-family': 'system-ui,sans-serif', direction: 'rtl', 'text-anchor': 'middle', 'paint-order': 'stroke',
+      stroke: '#14161a', 'stroke-width': String(3 / z) });
+    t2.textContent = 'فراغ ' + ar(joint.gap.toFixed(1)) + ' مم';
+    add(t2);
+  }
 }
 function updateTop() {
   const l1 = $('#l1'), l2 = $('#l2'), l3 = $('#l3');
@@ -654,20 +884,36 @@ function updateTop() {
     l2.innerHTML = 'القطعة: <span class="big">' + ar(fmt(sz.w)) + ' × ' + ar(fmt(sz.h)) + '</span> مم';
     l3.textContent = 'موضعها: س ' + ar(fmt(b.x0)) + ' ، ص ' + ar(fmt(b.y0)) + ' مم' + (p.rot ? ' — دوران ' + ar(String(Math.round(p.rot))) + '°' : '');
     if (Math.round(p.rot / 90) % 2 !== 0) l3.textContent += ' — على الشاشة ' + ar(fmt(bw(b))) + ' × ' + ar(fmt(bh(b)));
+    l3.appendChild(jointSpan());
   } else if (list.length > 1) {
     const b = unionBBox(list);
     l2.innerHTML = ar(String(list.length)) + ' قطع محددة: <span class="big">' + ar(fmt(bw(b))) + ' × ' + ar(fmt(bh(b))) + '</span> مم';
     l3.textContent = 'الرسم كله: ' + ar(fmt(bw(all))) + ' × ' + ar(fmt(bh(all))) + ' مم';
+    l3.appendChild(jointSpan());
   } else {
     l2.innerHTML = 'الرسم: <span class="big">' + ar(fmt(bw(all))) + ' × ' + ar(fmt(bh(all))) + '</span> مم';
     l3.textContent = 'المس أي قطعة لتحديدها وقراءة مقاسها';
   }
 }
+function jointSpan() {
+  const s = document.createElement('span');
+  if (!joint) return s;
+  if (joint.overlapDepth > 0.001) {
+    s.style.color = '#ff6b6b';
+    s.style.fontWeight = '700';
+    s.textContent = ' — تداخل ' + ar(joint.overlapDepth.toFixed(1)) + ' مم';
+  } else if (isFinite(joint.gap) && joint.gap < 6) {
+    s.style.color = '#4db8ff';
+    s.style.fontWeight = '700';
+    s.textContent = ' — أقرب فراغ ' + ar(joint.gap.toFixed(1)) + ' مم';
+  }
+  return s;
+}
 function applyCam() { $('#cam').setAttribute('transform', `translate(${state.cam.x},${state.cam.y}) scale(${state.cam.z})`); }
 function screenToWorld(px, py) { return [(px - state.cam.x) / state.cam.z, (py - state.cam.y) / state.cam.z]; }
 function viewSize() { const r = stage.getBoundingClientRect(); return { w: r.width, h: r.height }; }
 function fitView() {
-  const b = unionBBox(state.pieces);
+  const b = unionBBox(state.pieces.filter((p) => !p.hidden));
   if (!b) { state.cam = { x: 0, y: 0, z: 2 }; applyCam(); return; }
   const v = viewSize();
   const z = Math.min(v.w / Math.max(bw(b), 1), v.h / Math.max(bh(b), 1)) * 0.86;
@@ -688,8 +934,9 @@ function zoomAt(px, py, factor) {
 /* ---------- تاريخ ---------- */
 function snap() {
   const s = {
-    pieces: state.pieces.map((p) => ({ id: p.id, baseSubs: p.baseSubs, kx: p.kx, ky: p.ky, rot: p.rot, tx: p.tx, ty: p.ty, lbb: p.lbb, label: p.label, shape: p.shape })),
-    sel: state.sel.slice(), rev: state.rev
+    pieces: state.pieces.map((p) => ({ id: p.id, baseSubs: p.baseSubs, kx: p.kx, ky: p.ky, rot: p.rot, tx: p.tx, ty: p.ty, lbb: p.lbb, label: p.label, shape: p.shape, g: p.g, hidden: p.hidden })),
+    sel: state.sel.slice(), rev: state.rev,
+    docs: state.docs.map((d) => ({ id: d.id, name: d.name, fb: d.fb ? { ...d.fb } : null })), docSeq: state.docSeq
   };
   state.history = state.history.slice(0, state.hi + 1);
   state.history.push(s);
@@ -704,18 +951,21 @@ function restore(i) {
   state.pieces = s.pieces.map((p) => ({ ...p, M: mCopy(M_ID) }));
   state.pieces.forEach(syncM);
   state.sel = s.sel.filter((id) => state.pieces.some((p) => p.id === id));
+  state.docs = (s.docs || []).map((d) => ({ ...d, fb: d.fb ? { ...d.fb } : null }));
+  state.docSeq = s.docSeq || state.docs.length;
   state.notch = null;
   state.hi = i;
   state.rev = s.rev;
-  renderAll(); refreshCtx(); refreshUndoBtns();
+  renderAll(); refreshCtx(); renderDocs(); refreshUndoBtns();
 }
 function undo() {
   if (state.hi <= 0) return;
   const h = state.history[state.hi];
   if (h && h.rev !== state.rev) {
     const cur = {
-      pieces: state.pieces.map((p) => ({ id: p.id, baseSubs: p.baseSubs, kx: p.kx, ky: p.ky, rot: p.rot, tx: p.tx, ty: p.ty, lbb: p.lbb, label: p.label, shape: p.shape })),
-      sel: state.sel.slice(), rev: state.rev
+      pieces: state.pieces.map((p) => ({ id: p.id, baseSubs: p.baseSubs, kx: p.kx, ky: p.ky, rot: p.rot, tx: p.tx, ty: p.ty, lbb: p.lbb, label: p.label, shape: p.shape, g: p.g, hidden: p.hidden })),
+      sel: state.sel.slice(), rev: state.rev,
+      docs: state.docs.map((d) => ({ id: d.id, name: d.name, fb: d.fb ? { ...d.fb } : null })), docSeq: state.docSeq
     };
     state.history = state.history.slice(0, state.hi + 1);
     state.history.push(cur);
@@ -807,6 +1057,7 @@ function hitTest(wx, wy) {
   const tolMM = 9 / state.cam.z;
   let notchHit = null, pieceHit = null, nearHit = null;
   for (const p of state.pieces) {
+    if (p.hidden) continue;
     const lp = mApply(mInv(p.M), wx, wy);
     p.baseSubs.forEach((s, si) => {
       if (!isNotch(p, s)) return;
@@ -862,27 +1113,89 @@ stage.addEventListener('pointerdown', (e) => {
   const w = screenToWorld(px, py);
   if (state.shapeTool) { placeShape(state.shapeTool, w[0], w[1]); return; }
   const hit = hitTest(w[0], w[1]);
+  if (hit && state.hideMarks) { state.hideMarks = false; refreshJoint(true); }
   if (state.notchAdd && hit) { g = { type: 'notchDraw', p: hit.p, startW: w, cur: w }; return; }
+  if (state.tabAdd && hit) {
+    const lp = mApply(mInv(hit.p.M), w[0], w[1]);
+    const tb = hitTab(hit.p, lp);
+    if (tb) {
+      state.sel = [hit.p.id];
+      setTabSel(hit.p, tb.t);
+      state.edge = null;
+      renderAll(); refreshCtx();
+      g = { type: 'tap', startW: w };
+      return;
+    }
+    // لا لسان هنا: أنشئ لساناً جديداً على أقرب حافة
+    const b = pieceBBox(hit.p);
+    const dists = { t: Math.abs(lp[1] - b.y0), b: Math.abs(lp[1] - b.y1), l: Math.abs(lp[0] - b.x0), r: Math.abs(lp[0] - b.x1) };
+    const side = Object.keys(dists).sort((k1, k2) => dists[k1] - dists[k2])[0];
+    const alongPos = (side === 't' || side === 'b') ? lp[0] : lp[1];
+    snap();
+    createTab(hit.p, side, alongPos, 6, 3);
+    return;
+  }
+  if (hit && !state.tabAdd && !state.notchAdd && state.featureMode === 'tab') {
+    const lp = mApply(mInv(hit.p.M), w[0], w[1]);
+    const tb = hitTab(hit.p, lp);
+    if (tb) {
+      state.sel = [hit.p.id];
+      setTabSel(hit.p, tb.t);
+      state.edge = null;
+      renderAll(); refreshCtx();
+      g = { type: 'tap', startW: w };
+      return;
+    }
+  }
   if (hit && hit.type === 'notch') {
     state.sel = [hit.p.id];
     state.notch = { pieceId: hit.p.id, si: hit.si, hostId: hit.host ? hit.host.id : null };
+    state.edge = null;
     renderAll(); refreshCtx();
     snap();
-    g = { type: 'move', startW: w, startP: selPieces().map((p) => ({ id: p.id, tx: p.tx, ty: p.ty })) };
+    g = { type: 'move', startW: w, hitId: hit.p.id, dragged: false, startP: selPieces().map((p) => ({ id: p.id, tx: p.tx, ty: p.ty })) };
     return;
+  }
+  if (hit && state.sel.includes(hit.p.id) && !state.tabAdd && !state.notchAdd) {
+    const lp = mApply(mInv(hit.p.M), w[0], w[1]);
+    const tb = hitTab(hit.p, lp);
+    if (!tb) {
+      const ep = hitEdgeOf(hit.p, w);
+      if (ep) {
+        state.edge = { pieceId: hit.p.id, ri: ep.ri, i: ep.i };
+        state.tab = null; state.notch = null;
+        state.chain = chainAt(hit.p, w);
+        renderAll(); refreshCtx(); warnShapeEdit();
+        const tolEnd = 10 / state.cam.z;
+        const da = Math.hypot(w[0] - ep.a[0], w[1] - ep.a[1]);
+        const db = Math.hypot(w[0] - ep.b[0], w[1] - ep.b[1]);
+        if (da <= tolEnd || db <= tolEnd) {
+          snap();
+          g = { type: 'edgeDrag', which: da <= db ? 'a' : 'b', pid: hit.p.id };
+        } else {
+          g = { type: 'tap', startW: w };
+        }
+        return;
+      }
+    }
   }
   if (hit) {
     if (state.addMode && !state.sel.includes(hit.p.id)) state.sel = state.sel.concat([hit.p.id]);
     else if (!state.sel.includes(hit.p.id)) state.sel = [hit.p.id];
     state.notch = null;
+    state.edge = null;
     renderAll(); refreshCtx();
     snap();
-    g = { type: 'move', startW: w, startP: selPieces().map((p) => ({ id: p.id, tx: p.tx, ty: p.ty })) };
+    g = { type: 'move', startW: w, hitId: hit.p.id, dragged: false, startP: selPieces().map((p) => ({ id: p.id, tx: p.tx, ty: p.ty })) };
     return;
   }
-  state.sel = state.addMode ? state.sel : [];
-  state.notch = null;
-  renderAll(); refreshCtx();
+  if (!state.addMode) {
+    clearMarks();
+  } else {
+    state.sel = state.sel;
+    state.notch = null;
+    renderAll(); refreshCtx();
+  }
   g = { type: 'pan', startPx: [px, py], cam0: { ...state.cam } };
 });
 
@@ -911,13 +1224,24 @@ stage.addEventListener('pointermove', (e) => {
     return;
   }
   const w = screenToWorld(px, py);
-  if (g.type === 'move') { applyMove(g.startW, w); return; }
+  if (g.type === 'move') {
+    if (Math.hypot(w[0] - g.startW[0], w[1] - g.startW[1]) * state.cam.z > 4) g.dragged = true;
+    applyMove(g.startW, w);
+    return;
+  }
   if (g.type === 'notchDraw') { g.cur = w; drawNotchPreview(g); return; }
+  if (g.type === 'edgeDrag') {
+    moveEdgeEndTo(g.which, Math.round(w[0] * 10) / 10, Math.round(w[1] * 10) / 10);
+    return;
+  }
 });
 function applyMove(startW, curW) {
   state.rev++;
-  const dx = curW[0] - startW[0], dy = curW[1] - startW[1];
-  const sx = Math.round(dx * 2) / 2, sy = Math.round(dy * 2) / 2;
+  let dx = curW[0] - startW[0], dy = curW[1] - startW[1];
+  if (state.lock === 'x') dy = 0;
+  if (state.lock === 'y') dx = 0;
+  const step = state.lock ? 0.1 : 0.5;
+  const sx = Math.round(dx / step) * step, sy = Math.round(dy / step) * step;
   for (const s of g.startP) {
     const p = byId(s.id);
     if (!p) continue;
@@ -926,19 +1250,211 @@ function applyMove(startW, curW) {
     const el = elMap.get(p.id);
     if (el) el.setAttribute('transform', mstr(p.M));
   }
-  paintSel(); updateTop(); refreshCtxValues();
+  if (g.dragged !== false) {
+    const tg = findSnapTarget(g.startP.map((s) => s.id));
+    if (tg) applySnap(tg);
+  }
+  refreshJoint();
+  refreshCtxValues();
 }
 function endPointer(e) {
   ptrs.delete(e.pointerId);
   if (ptrs.size === 0 && g) {
     if (g.type === 'notchDraw') createNotchFromDraw(g);
-    if (g.type === 'move') refreshCtx();
+    if (g.type === 'edgeDrag') refreshCtx();
+    if (g.type === 'move') {
+      if (!g.dragged && g.hitId && state.sel.length > 1) {
+        state.sel = [g.hitId];
+        state.notch = null;
+        renderAll(); refreshCtx();
+      } else { refreshCtx(); refreshJoint(true); }
+    }
     g = null;
   }
   if (ptrs.size === 1 && g && g.type === 'pinch') g = null;
 }
 stage.addEventListener('pointerup', endPointer);
 stage.addEventListener('pointercancel', endPointer);
+
+
+/* ---------- قياس الوصلة: تداخل وفراغ ---------- */
+function pieceRings(p) {
+  const key = p.M.a + '|' + p.M.b + '|' + p.M.c + '|' + p.M.d + '|' + p.M.e + '|' + p.M.f + '|' + p.baseSubs.length;
+  if (p._rk === key) return p._rings;
+  p._rings = p.baseSubs.map((s) => s.pts.map((q) => mApply(p.M, q[0], q[1])));
+  p._closed = p.baseSubs.map((s) => !!s.closed);
+  p._rk = key;
+  return p._rings;
+}
+function insideRings(p, pt) {
+  const rings = pieceRings(p);
+  let inside = false;
+  for (let i = 0; i < rings.length; i++) {
+    if (!p._closed[i]) continue;
+    if (pointInPoly(pt, rings[i])) inside = !inside;
+  }
+  return inside;
+}
+function ptSegDist(px, py, ax, ay, bx, by) {
+  const dx = bx - ax, dy = by - ay;
+  const L = dx * dx + dy * dy;
+  let t = L ? ((px - ax) * dx + (py - ay) * dy) / L : 0;
+  t = Math.max(0, Math.min(1, t));
+  const qx = ax + t * dx, qy = ay + t * dy;
+  return [qx, qy, Math.hypot(px - qx, py - qy)];
+}
+function segCross(a, b, c, d) {
+  const d1 = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+  const d2 = (b[0] - a[0]) * (d[1] - a[1]) - (b[1] - a[1]) * (d[0] - a[0]);
+  const d3 = (d[0] - c[0]) * (a[1] - c[1]) - (d[1] - c[1]) * (a[0] - c[0]);
+  const d4 = (d[0] - c[0]) * (b[1] - c[1]) - (d[1] - c[1]) * (b[0] - c[0]);
+  return ((d1 > 0) !== (d2 > 0)) && ((d3 > 0) !== (d4 > 0));
+}
+function segSegMin(a, b, c, d) {
+  if (segCross(a, b, c, d)) return [0, a, c];
+  let best = [Infinity, null, null];
+  const t1 = ptSegDist(a[0], a[1], c[0], c[1], d[0], d[1]);
+  if (t1[2] < best[0]) best = [t1[2], a, [t1[0], t1[1]]];
+  const t2 = ptSegDist(b[0], b[1], c[0], c[1], d[0], d[1]);
+  if (t2[2] < best[0]) best = [t2[2], b, [t2[0], t2[1]]];
+  const t3 = ptSegDist(c[0], c[1], a[0], a[1], b[0], b[1]);
+  if (t3[2] < best[0]) best = [t3[2], [t3[0], t3[1]], c];
+  const t4 = ptSegDist(d[0], d[1], a[0], a[1], b[0], b[1]);
+  if (t4[2] < best[0]) best = [t4[2], [t4[0], t4[1]], d];
+  return best;
+}
+function segInterT(a, b, c, d) {
+  const r0 = b[0] - a[0], r1 = b[1] - a[1];
+  const s0 = d[0] - c[0], s1 = d[1] - c[1];
+  const den = r0 * s1 - r1 * s0;
+  if (Math.abs(den) < 1e-12) return null;
+  const t = ((c[0] - a[0]) * s1 - (c[1] - a[1]) * s0) / den;
+  const u = ((c[0] - a[0]) * r1 - (c[1] - a[1]) * r0) / den;
+  if (t < -1e-9 || t > 1 + 1e-9 || u < -1e-9 || u > 1 + 1e-9) return null;
+  return Math.max(0, Math.min(1, t));
+}
+function redParts(ringsA, B) {
+  const ringsB = pieceRings(B);
+  const out = [];
+  for (const ring of ringsA) {
+    for (let i = 0; i < ring.length - 1; i++) {
+      const a = ring[i], b = ring[i + 1];
+      const ts = [0, 1];
+      for (const rb of ringsB) {
+        for (let j = 0; j < rb.length - 1; j++) {
+          const t = segInterT(a, b, rb[j], rb[j + 1]);
+          if (t !== null) ts.push(t);
+        }
+      }
+      ts.sort((x, y) => x - y);
+      for (let k = 0; k < ts.length - 1; k++) {
+        const t0 = ts[k], t1 = ts[k + 1];
+        if (t1 - t0 < 1e-9) continue;
+        const mx = a[0] + (b[0] - a[0]) * (t0 + t1) / 2;
+        const my = a[1] + (b[1] - a[1]) * (t0 + t1) / 2;
+        if (insideRings(B, [mx, my])) {
+          out.push([[a[0] + (b[0] - a[0]) * t0, a[1] + (b[1] - a[1]) * t0],
+                    [a[0] + (b[0] - a[0]) * t1, a[1] + (b[1] - a[1]) * t1]]);
+        }
+      }
+    }
+  }
+  return out;
+}
+function distToRings(p, pt) {
+  const rings = pieceRings(p);
+  let m = Infinity;
+  for (const ring of rings) {
+    for (let i = 0; i < ring.length - 1; i++) {
+      const d = ptSegDist(pt[0], pt[1], ring[i][0], ring[i][1], ring[i + 1][0], ring[i + 1][1])[2];
+      if (d < m) m = d;
+    }
+  }
+  return m;
+}
+function bboxGap(a, b) {
+  const dx = Math.max(0, Math.max(a.x0 - b.x1, b.x0 - a.x1));
+  const dy = Math.max(0, Math.max(a.y0 - b.y1, b.y0 - a.y1));
+  return Math.hypot(dx, dy);
+}
+
+let joint = null;
+let jointAt = 0;
+function measureJoint() {
+  if (state.hideMarks) return null;
+  const moved = selPieces().filter((p) => !p.hidden);
+  if (!moved.length || state.pieces.length < 2) return null;
+  const ids = new Set(moved.map((p) => p.id));
+  const others = state.pieces.filter((p) => !p.hidden && !ids.has(p.id));
+  if (!others.length) return null;
+  const mb = unionBBox(moved);
+  if (!mb) return null;
+
+  const res = { overlapDepth: 0, overlapAt: null, overlapOther: null, red: [],
+                gap: Infinity, gapA: null, gapB: null, gapOther: null, cross: false };
+
+  const cands = [];
+  for (const p of others) {
+    const b = pieceBBox(p);
+    const g = bboxGap(mb, b);
+    if (g <= 6) cands.push({ p, b, g });
+  }
+  cands.sort((x, y) => x.g - y.g);
+  const list = cands.slice(0, 14);
+
+  for (const c of list) {
+    const B = c.p;
+    const ringsB = pieceRings(B);
+    for (const m of moved) {
+      const ringsA = pieceRings(m);
+      const parts = redParts(ringsA, B);
+      if (parts.length) res.red = res.red.concat(parts);
+      for (const seg of parts) {
+        for (let k = 0; k <= 4; k++) {
+          const t = k / 4;
+          const px = seg[0][0] + (seg[1][0] - seg[0][0]) * t;
+          const py = seg[0][1] + (seg[1][1] - seg[0][1]) * t;
+          const d = distToRings(B, [px, py]);
+          if (d > res.overlapDepth) { res.overlapDepth = d; res.overlapAt = [px, py]; res.overlapOther = B; }
+        }
+      }
+      for (const ring of ringsA) {
+        for (const pt of ring) {
+          if (insideRings(B, pt)) {
+            const d = distToRings(B, pt);
+            if (d > res.overlapDepth) { res.overlapDepth = d; res.overlapAt = pt; res.overlapOther = B; }
+          }
+        }
+      }
+    }
+    if (c.g < res.gap + 6) {
+      for (const m of moved) {
+        const ringsA = pieceRings(m);
+        for (const ra of ringsA) {
+          for (let i = 0; i < ra.length - 1; i++) {
+            const a = ra[i], b2 = ra[i + 1];
+            for (const rb of ringsB) {
+              for (let j = 0; j < rb.length - 1; j++) {
+                const s = segSegMin(a, b2, rb[j], rb[j + 1]);
+                if (s[0] < res.gap) { res.gap = s[0]; res.gapA = s[1]; res.gapB = s[2]; res.gapOther = B; }
+                if (s[0] === 0) res.cross = true;
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+  return res;
+}
+function refreshJoint(force) {
+  const now = Date.now();
+  if (!force && now - jointAt < 110) return;
+  jointAt = now;
+  joint = measureJoint();
+  paintSel();
+  updateTop();
+}
 
 /* ---------- أدوات ---------- */
 function rotateSel() {
@@ -978,7 +1494,7 @@ function dupSel() {
   snap();
   const ids = [];
   for (const p of list) {
-    const np = { id: state.nextId++, baseSubs: p.baseSubs, kx: p.kx, ky: p.ky, rot: p.rot, tx: p.tx + 5, ty: p.ty + 5, lbb: p.lbb, label: p.label, shape: p.shape ? { ...p.shape } : null };
+    const np = { id: state.nextId++, baseSubs: p.baseSubs, kx: p.kx, ky: p.ky, rot: p.rot, tx: p.tx + 5, ty: p.ty + 5, lbb: p.lbb, label: p.label, shape: p.shape ? { ...p.shape } : null, g: p.g, hidden: p.hidden, layer: p.layer };
     syncM(np); state.pieces.push(np); ids.push(np.id);
   }
   state.sel = ids; state.notch = null;
@@ -1003,10 +1519,11 @@ function groupSel() {
   for (const p of list) for (const s of p.baseSubs) subs.push({ closed: s.closed, pts: s.pts.map((q) => mApply(p.M, q[0], q[1])) });
   const ids = new Set(list.map((p) => p.id));
   state.pieces = state.pieces.filter((p) => !ids.has(p.id));
-  const np = makePiece(subs, 'group');
+  const np = makePiece(subs, 'group', list[0].g);
+  np.layer = list[0].layer;
   state.pieces.push(np);
   state.sel = [np.id]; state.notch = null;
-  renderAll(); refreshCtx();
+  renderAll(); refreshCtx(); renderDocs();
   toast('جُمعت في قطعة واحدة');
 }
 function ungroupSel() {
@@ -1018,12 +1535,12 @@ function ungroupSel() {
     if (p.baseSubs.length < 2) { ids.push(p.id); continue; }
     state.pieces = state.pieces.filter((q) => q.id !== p.id);
     for (const s of p.baseSubs) {
-      const np = makePiece([{ closed: s.closed, pts: s.pts.map((q) => mApply(p.M, q[0], q[1])) }], p.label);
+      const np = makePiece([{ closed: s.closed, pts: s.pts.map((q) => mApply(p.M, q[0], q[1])) }], p.label, p.g);
       state.pieces.push(np); ids.push(np.id);
     }
   }
   state.sel = ids; state.notch = null;
-  renderAll(); refreshCtx();
+  renderAll(); refreshCtx(); renderDocs();
 }
 
 /* ---------- الفتحات ---------- */
@@ -1039,7 +1556,7 @@ function isNotchPiece(p) {
   const b = pieceBBox(p);
   const area = bw(b) * bh(b);
   for (const q of state.pieces) {
-    if (q === p) continue;
+    if (q === p || q.hidden) continue;
     const qb = pieceBBox(q);
     if (b.x0 < qb.x0 - 0.01 || b.x1 > qb.x1 + 0.01 || b.y0 < qb.y0 - 0.01 || b.y1 > qb.y1 + 0.01) continue;
     const qArea = bw(qb) * bh(qb);
@@ -1181,6 +1698,739 @@ function createNotchFromDraw(gg) {
   toast('أُضيفت فتحة ' + ar(fmt(wMM)) + ' × ' + ar(fmt(dMM)) + ' مم — عدّلها من الخانات');
 }
 
+
+/* ---------- الألسنة: بروزات على حافة القطعة ---------- */
+function mainRing(p) {
+  let best = -1, area = -1;
+  p.baseSubs.forEach((s, i) => {
+    if (!s.closed) return;
+    const b = localBBox([s]);
+    const a = bw(b) * bh(b);
+    if (a > area) { area = a; best = i; }
+  });
+  return best;
+}
+function edgeCoord(ring, side) {
+  const bb = localBBox([{ pts: ring }]);
+  const cx = (bb.x0 + bb.x1) / 2, cy = (bb.y0 + bb.y1) / 2;
+  const bins = new Map();
+  for (let i = 0; i < ring.length - 1; i++) {
+    const a = ring[i], b = ring[i + 1];
+    const horiz = Math.abs(b[1] - a[1]) < 1e-6 && Math.abs(b[0] - a[0]) > 0.05;
+    const vert = Math.abs(b[0] - a[0]) < 1e-6 && Math.abs(b[1] - a[1]) > 0.05;
+    if ((side === 't' || side === 'b') && horiz) {
+      if (side === 't' && a[1] > cy) continue;
+      if (side === 'b' && a[1] < cy) continue;
+      const k = Math.round(a[1] * 100) / 100;
+      bins.set(k, (bins.get(k) || 0) + Math.abs(b[0] - a[0]));
+    } else if ((side === 'l' || side === 'r') && vert) {
+      if (side === 'l' && a[0] > cx) continue;
+      if (side === 'r' && a[0] < cx) continue;
+      const k = Math.round(a[0] * 100) / 100;
+      bins.set(k, (bins.get(k) || 0) + Math.abs(b[1] - a[1]));
+    }
+  }
+  let best = null, len = -1;
+  for (const [k, v] of bins) if (v > len) { len = v; best = +k; }
+  return best;
+}
+function ringPts(p, ri) {
+  const raw = p.baseSubs[ri].pts.slice();
+  if (raw.length > 2) {
+    const f = raw[0], l = raw[raw.length - 1];
+    if (Math.abs(f[0] - l[0]) < 1e-9 && Math.abs(f[1] - l[1]) < 1e-9) raw.pop();
+  }
+  return raw;
+}
+function writeRing(p, ri, ring, bulges) {
+  const orig = p.baseSubs[ri].pts;
+  const pts = ring.map((q) => [q[0], q[1]]);
+  if (orig.length > 2) {
+    const f = orig[0], l = orig[orig.length - 1];
+    if (Math.abs(f[0] - l[0]) < 1e-9 && Math.abs(f[1] - l[1]) < 1e-9) pts.push([pts[0][0], pts[0][1]]);
+  }
+  p.baseSubs = p.baseSubs.slice();
+  const nx = Object.assign({}, p.baseSubs[ri], { pts });
+  if (bulges) nx.bulges = bulges.slice(0, pts.length);
+  p.baseSubs[ri] = nx;
+  p.lbb = localBBox(p.baseSubs);
+}
+function findTabs(p) {
+  const ri = mainRing(p);
+  if (ri < 0) return [];
+  const ring = ringPts(p, ri);
+  const n = ring.length;
+  if (n < 4) return [];
+  const out = [];
+  const rb = localBBox([{ pts: ring }]);
+  const maxDep = Math.max(3, 0.45 * Math.min(bw(rb), bh(rb)));
+  const sides = [
+    { s: 't', sign: -1, axis: 'y' },
+    { s: 'b', sign: 1, axis: 'y' },
+    { s: 'l', sign: -1, axis: 'x' },
+    { s: 'r', sign: 1, axis: 'x' }
+  ];
+  for (const sd of sides) {
+    const e = edgeCoord(ring, sd.s);
+    if (e === null) continue;
+    const get = (q) => (sd.axis === 'y' ? q[1] : q[0]);
+    const along = (q) => (sd.axis === 'y' ? q[0] : q[1]);
+    const dev = (q) => (get(q) - e) * sd.sign;
+    const off = (q) => Math.abs(get(q) - e);
+    const seen = new Set();
+    for (let s = 0; s < n; s++) {
+      if (off(ring[s]) > 0.15) continue;
+      const nxt = (s + 1) % n;
+      if (off(ring[nxt]) <= 0.15) continue;
+      let k = nxt, cnt = 0;
+      while (off(ring[k]) > 0.15 && cnt < n) { k = (k + 1) % n; cnt++; }
+      if (cnt >= n || seen.has(nxt)) continue;
+      seen.add(nxt);
+      const iB = nxt, iD = k, iC = (k - 1 + n) % n;
+      const aA = along(ring[s]), aD = along(ring[iD]);
+      const w = Math.abs(aD - aA);
+      const face = [];
+      for (let t2 = 0, idx = iB; t2 < cnt; t2++, idx = (idx + 1) % n) face.push(ring[idx]);
+      const dOut = Math.max(...face.map(dev));
+      const dIn = Math.max(...face.map((q) => -dev(q)));
+      const depth = dOut;
+      if (w >= 0.8 && w <= 200 && depth >= 0.15 && depth <= maxDep && dIn < depth) {
+        out.push({ ri, side: sd.s, i0: s, i1: iD, iB, iC, width: w, depth,
+                   pos: (aA + aD) / 2, edge: e, axis: sd.axis, sign: sd.sign });
+      }
+    }
+  }
+  return out;
+}
+function hitTab(p, lp) {
+  const tabs = findTabs(p);
+  let best = null;
+  for (const t of tabs) {
+    const al = t.axis === 'y' ? lp[0] : lp[1];
+    const dp = t.axis === 'y' ? lp[1] : lp[0];
+    const ad = Math.abs(t.depth) + 2.5;
+    const near = Math.abs(al - t.pos) <= t.width / 2 + 1.2;
+    const outw = (dp - t.edge) * t.sign >= -ad && Math.abs(dp - t.edge) <= ad;
+    if (near && outw) {
+      const d = Math.abs(al - t.pos);
+      if (!best || d < best.d) best = { t, d, p };
+    }
+  }
+  return best;
+}
+function setTabSel(p, t) {
+  state.tab = { pieceId: p.id, ri: t.ri, i0: t.i0, i1: t.i1, iB: t.iB, iC: t.iC,
+    side: t.side, axis: t.axis, sign: t.sign, pos: t.pos, n: ringPts(p, t.ri).length };
+  state.notch = null;
+}
+function tabInfo() {
+  if (!state.tab) return null;
+  const p = byId(state.tab.pieceId);
+  if (!p) return null;
+  const T = state.tab;
+  if (T.i0 == null || T.i1 == null || T.iB == null) return null;
+  const ring = ringPts(p, T.ri);
+  if (T.n && ring.length !== T.n) return null;
+  const n = ring.length;
+  const along = (q) => (T.axis === 'y' ? q[0] : q[1]);
+  const get = (q) => (T.axis === 'y' ? q[1] : q[0]);
+  const e = get(ring[T.i0]);
+  if (Math.abs(get(ring[T.i1]) - e) > 0.3) return null;
+  const aA = along(ring[T.i0]), aD = along(ring[T.i1]);
+  const cnt = ((T.iC - T.iB + n) % n) + 1;
+  let dOut = -Infinity, dIn = -Infinity;
+  for (let k2 = 0; k2 < cnt; k2++) {
+    const q = ring[(T.iB + k2) % n];
+    const dv = (get(q) - e) * T.sign;
+    if (dv > dOut) dOut = dv;
+    if (-dv > dIn) dIn = -dv;
+  }
+  const depth = dOut >= dIn ? dOut : -dIn;
+  if (Math.abs(depth) < 0.05) return null;
+  const t = { ri: T.ri, side: T.side, i0: T.i0, i1: T.i1, iB: T.iB, iC: T.iC,
+    width: Math.abs(aD - aA), depth, pos: (aA + aD) / 2, edge: e, axis: T.axis, sign: T.sign };
+  state.tab.pos = t.pos;
+  return { p, t };
+}
+function setTabSize(w, d) {
+  const info = tabInfo();
+  if (!info) return;
+  const p = info.p, t = info.t;
+  const ring = ringPts(p, t.ri);
+  const n = ring.length;
+  const along = (q) => (t.axis === 'y' ? q[0] : q[1]);
+  let dd = isFinite(d) ? d : 0;
+  if (Math.abs(dd) < 0.1) dd = dd < 0 ? -0.1 : 0.1;
+  const aA = along(ring[t.i0]), aD = along(ring[t.i1]);
+  const c = (aA + aD) / 2;
+  const half = Math.max(0.4, w) / 2;
+  const put = (k, av, pv) => { ring[k] = t.axis === 'y' ? [av, pv] : [pv, av]; };
+  put(t.i0, c - half, t.edge);
+  put(t.i1, c + half, t.edge);
+  const cnt = ((t.iC - t.iB + n) % n) + 1;
+  const span = aD - aA;
+  for (let t2 = 0; t2 < cnt; t2++) {
+    const k = (t.iB + t2) % n;
+    const a = along(ring[k]);
+    const rel = Math.abs(span) > 1e-9 ? (a - aA) / span : (cnt > 1 ? t2 / (cnt - 1) : 0.5);
+    put(k, c - half + rel * 2 * half, t.edge + t.sign * dd);
+  }
+  writeRing(p, t.ri, ring);
+  refreshEl(p); refreshCtx(); refreshJoint(true);
+}
+function moveTab(dAlong) {
+  const info = tabInfo();
+  if (!info) return;
+  const p = info.p, t = info.t;
+  const ring = ringPts(p, t.ri);
+  const n = ring.length;
+  const along = (q) => (t.axis === 'y' ? q[0] : q[1]);
+  const cnt = ((t.i1 - t.i0 + n) % n) + 1;
+  for (let t2 = 0; t2 < cnt; t2++) {
+    const k = (t.i0 + t2) % n;
+    const q = ring[k];
+    const a = along(q) + dAlong;
+    ring[k] = t.axis === 'y' ? [a, q[1]] : [q[0], a];
+  }
+  writeRing(p, t.ri, ring);
+  refreshEl(p); refreshCtx(); refreshJoint(true);
+}
+function deleteTab() {
+  const info = tabInfo();
+  if (!info) return;
+  snap();
+  const p = info.p, t = info.t;
+  const ring = ringPts(p, t.ri);
+  const n = ring.length;
+  const along = (q) => (t.axis === 'y' ? q[0] : q[1]);
+  const aA = along(ring[t.i0]), aD = along(ring[t.i1]);
+  const mk = (a) => (t.axis === 'y' ? [a, t.edge] : [t.edge, a]);
+  const faceIdx = new Set();
+  const cnt = ((t.iC - t.iB + n) % n) + 1;
+  for (let t2 = 0; t2 < cnt; t2++) faceIdx.add((t.iB + t2) % n);
+  const out = [];
+  for (let k = 0; k < n; k++) {
+    if (faceIdx.has(k)) continue;
+    let q = ring[k];
+    if (k === t.i0) q = mk(aA);
+    else if (k === t.i1) q = mk(aD);
+    out.push(q);
+  }
+  writeRing(p, t.ri, out);
+  state.tab = null;
+  renderAll(); refreshCtx();
+  toast('حُذف اللسان');
+}
+function createTab(p, side, alongPos, w, d) {
+  const ri = mainRing(p);
+  if (ri < 0) return;
+  const ring = p.baseSubs[ri].pts;
+  const axis = (side === 't' || side === 'b') ? 'y' : 'x';
+  const e = edgeCoord(ring, side);
+  if (e === null) return;
+  const sign = (side === 't' || side === 'l') ? -1 : 1;
+  let bestI = 0, bestD = Infinity;
+  for (let i = 0; i < ring.length; i++) {
+    const a = axis === 'y' ? ring[i][0] : ring[i][1];
+    if (Math.abs(a - alongPos) < bestD) { bestD = Math.abs(a - alongPos); bestI = i; }
+  }
+  const mk = (a, dep) => (axis === 'y' ? [a, e + sign * dep] : [e + sign * dep, a]);
+  const left = alongPos - w / 2, right = alongPos + w / 2;
+  const ins = [mk(left, 0), mk(left, d), mk(right, d), mk(right, 0)];
+  const next = ring.slice(0, bestI + 1).concat(ins, ring.slice(bestI + 1));
+  rewriteRing(p, ri, next);
+  const tnew = { ri, i0: bestI, i1: bestI + 4, iB: bestI + 1, iC: bestI + 3, side, axis, sign, pos: alongPos };
+  setTabSel(p, tnew);
+  renderAll(); refreshCtx(); refreshJoint(true);
+  toast('أُضيف لسان ' + ar(fmt(w)) + ' × ' + ar(fmt(d)) + ' مم');
+}
+
+
+
+/* ---------- الشريط الجانبي ---------- */
+function setRail(side, on, save) {
+  const cls = side === 'r' ? 'offR' : 'offL';
+  document.body.classList.toggle(cls, !on);
+  const b = $(side === 'r' ? '#bRailR' : '#bRailL');
+  if (b) b.textContent = side === 'r' ? (on ? '›' : '‹') : (on ? '‹' : '›');
+  if (save) { try { localStorage.setItem('rasm.rail' + side.toUpperCase(), on ? 'on' : 'off'); } catch (err) {} }
+  setTimeout(() => { try { fitView(); } catch (err) {} }, 200);
+}
+function initRail() {
+  for (const side of ['r', 'l']) {
+    let v = 'on';
+    try { v = localStorage.getItem('rasm.rail' + side.toUpperCase()) || 'on'; } catch (err) {}
+    setRail(side, v !== 'off', false);
+  }
+}
+
+/* ---------- إلغاء التظليل ---------- */
+function clearMarks() {
+  state.sel = [];
+  state.tab = null;
+  state.notch = null;
+  state.edge = null;
+  state.snapInfo = null;
+  state.hideMarks = true;
+  joint = null;
+  renderSnapRep();
+  renderAll(); refreshCtx(); updateTop();
+  toast('أُزيل كل تظليل — الرسم نظيف');
+}
+
+/* ---------- الالتقاط: لسان يدخل فتحة ---------- */
+function pieceSlots(p) {
+  const out = [];
+  p.baseSubs.forEach((s, si) => {
+    if (!s.closed) return;
+    const pts = s.pts;
+    if (pts.length < 4 || pts.length > 12) return;
+    const b = localBBox([s]);
+    const w = bw(b) * Math.abs(p.kx), h = bh(b) * Math.abs(p.ky);
+    const mx = Math.max(w, h), mn = Math.min(w, h);
+    if (mx > 80 || mn < 0.4 || mn > 30) return;
+    const c = mApply(p.M, (b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2);
+    const p0 = mApply(p.M, b.x0, b.y0), p1 = mApply(p.M, b.x1, b.y0);
+    let ax = p1[0] - p0[0], ay = p1[1] - p0[1];
+    const al = Math.hypot(ax, ay) || 1; ax /= al; ay /= al;
+    if (h > w) { const t2 = ax; ax = -ay; ay = t2; }
+    out.push({ pid: p.id, si, cx: c[0], cy: c[1], w, h, ax, ay, len: mx, width: mn });
+  });
+  return out;
+}
+function tabWorld(p, t) {
+  const ring = ringPts(p, t.ri), n = ring.length;
+  const cnt = ((t.iC - t.iB + n) % n) + 1;
+  let fx = 0, fy = 0;
+  for (let k = 0; k < cnt; k++) {
+    const q = mApply(p.M, ring[(t.iB + k) % n][0], ring[(t.iB + k) % n][1]);
+    fx += q[0]; fy += q[1];
+  }
+  fx /= cnt; fy /= cnt;
+  const e = mApply(p.M, t.axis === 'y' ? t.pos : t.edge, t.axis === 'y' ? t.edge : t.pos);
+  let ox = fx - e[0], oy = fy - e[1];
+  const ol = Math.hypot(ox, oy) || 1; ox /= ol; oy /= ol;
+  const kw = Math.abs(t.axis === 'y' ? p.kx : p.ky);
+  const kd = Math.abs(t.axis === 'y' ? p.ky : p.kx);
+  return { fx, fy, ox, oy, w: t.width * kw, d: Math.abs(t.depth) * kd, side: t.side, t };
+}
+function allTabsWorld(p) { return findTabs(p).map((t) => tabWorld(p, t)); }
+function findSnapTarget(movingIds, tol) {
+  if (!state.snapOn) return null;
+  const lim = tol || state.snapTol || 2;
+  const slots = [];
+  for (const o of state.pieces) if (!movingIds.includes(o.id) && !o.hidden) for (const s of pieceSlots(o)) slots.push(s);
+  if (!slots.length) return null;
+  let best = null;
+  for (const id of movingIds) {
+    const p = byId(id);
+    if (!p) continue;
+    for (const tw of allTabsWorld(p)) {
+      for (const s of slots) {
+        const dist = Math.hypot(tw.fx - s.cx, tw.fy - s.cy);
+        if (dist <= lim && (!best || dist < best.dist)) best = { tab: tw, slot: s, dist, pid: p.id };
+      }
+    }
+  }
+  return best;
+}
+function rotatePieceAbout(p, W, dAng) {
+  if (!dAng) return;
+  const q0 = mApply(mInv(p.M), W[0], W[1]);
+  p.rot += dAng;
+  syncM(p);
+  const w1 = mApply(p.M, q0[0], q0[1]);
+  p.tx += W[0] - w1[0]; p.ty += W[1] - w1[1];
+  syncM(p);
+}
+function applySnap(tg) {
+  const p = byId(tg.pid);
+  if (!p) return null;
+  const tw = tg.tab, s = tg.slot;
+  const c1 = [-s.ay, s.ax], c2 = [s.ay, -s.ax];
+  const d1 = c1[0] * tw.ox + c1[1] * tw.oy, d2 = c2[0] * tw.ox + c2[1] * tw.oy;
+  const want = d2 > d1 ? c2 : c1;
+  const cur = Math.atan2(tw.oy, tw.ox);
+  const tgt = Math.atan2(want[1], want[0]);
+  let dA = tgt - cur;
+  while (dA > Math.PI) dA -= 2 * Math.PI;
+  while (dA < -Math.PI) dA += 2 * Math.PI;
+  let dirMis = 0;
+  if (Math.abs(dA) > (30 * Math.PI) / 180) { dirMis = (dA * 180) / Math.PI; dA = 0; }
+  rotatePieceAbout(p, [tw.fx, tw.fy], dA);
+  p.tx += s.cx - tw.fx; p.ty += s.cy - tw.fy;
+  syncM(p);
+  refreshEl(p);
+  const after = allTabsWorld(p).reduce((acc, x) => {
+    const dd = Math.hypot(x.fx - s.cx, x.fy - s.cy);
+    return !acc || dd < acc.d ? { d: dd, x } : acc;
+  }, null);
+  const slotW = s.width, slotL = s.len;
+  const tabD = tw.d, tabW = tw.w;
+  const elongated = slotL >= slotW * 1.6;
+  const span = elongated ? slotL : slotW;
+  const clear = span - tabW;
+  const depthOk = elongated ? tabD - slotW : 0;
+  const diff = clear;
+  state.snapInfo = {
+    slotW, slotL, tabW, tabD, diff, clear, depthOk, elongated,
+    verdict: clear < 0 ? 'لا يدخل — اللسان أوسع بـ' + ar(fmt(Math.abs(clear))) + ' مم'
+           : depthOk < 0 ? 'يدخل لكن البروز أقل من سمك الفتحة بـ' + ar(fmt(Math.abs(depthOk))) + ' مم'
+           : 'يدخل — فسحة ' + ar(fmt(clear)) + ' مم',
+    offset: after ? after.d : 0,
+    wasDist: tg.dist,
+    rotDeg: (dA * 180) / Math.PI,
+    dirMis,
+    pid: p.id
+  };
+  renderSnapRep();
+  return state.snapInfo;
+}
+function renderSnapRep() {
+  const el = $('#snapRep');
+  if (!el) return;
+  const s = state.snapInfo;
+  if (!s) { el.classList.remove('on'); el.textContent = ''; return; }
+  el.textContent = '';
+  const x = document.createElement('span');
+  x.className = 'x'; x.textContent = '✕';
+  x.onclick = () => { state.snapInfo = null; renderSnapRep(); };
+  el.appendChild(x);
+  const add = (t2, b) => { const d = document.createElement(b ? 'b' : 'span'); d.textContent = t2; el.appendChild(d); };
+  add('التقاط: ');
+  add('الفتحة ' + ar(fmt(s.slotW)) + ' × ' + ar(fmt(s.slotL)) + ' مم، ');
+  add('اللسان ' + ar(fmt(s.tabW)) + ' عرضاً × ' + ar(fmt(s.tabD)) + ' بروزاً — ');
+  add(s.verdict, true);
+  add(' — الانحراف عن المركز ' + ar(s.offset.toFixed(2)) + ' مم (كان ' + ar(s.wasDist.toFixed(1)) + ' مم قبل الالتقاط)');
+  if (Math.abs(s.rotDeg) > 0.05) add(' — دُوّرت القطعة ' + ar(fmt(Math.abs(s.rotDeg))) + '°');
+  if (s.dirMis) add(' — اتجاه اللسان يخالف الفتحة بـ ' + ar(fmt(Math.abs(s.dirMis))) + '° فلم أدوّر');
+  el.classList.add('on');
+}
+function seatTabInSlot() {
+  const ti = tabInfo();
+  if (!ti) return toast('اختر لساناً أولاً');
+  const p = ti.p;
+  const slots = [];
+  for (const o of state.pieces) if (o.id !== p.id && !o.hidden) for (const s of pieceSlots(o)) slots.push(s);
+  if (!slots.length) return toast('لا توجد فتحات في القطع الأخرى');
+  const tw = tabWorld(p, ti.t);
+  let best = null;
+  for (const s of slots) {
+    const d = Math.hypot(tw.fx - s.cx, tw.fy - s.cy);
+    const fl = s.len - tw.w, ft = s.width - tw.d;
+    const score = Math.abs(fl) + 3 * Math.abs(ft) + d * 0.1;
+    if (!best || score < best.score) best = { d, s, score };
+  }
+  snap();
+  const wasOn = state.snapOn;
+  state.snapOn = true;
+  const info = applySnap({ tab: tw, slot: best.s, dist: best.d, pid: p.id });
+  state.snapOn = wasOn;
+  renderAll(); refreshCtx(); refreshJoint(true);
+  if (info) toast('وضعت اللسان في الفتحة — ' + info.verdict);
+}
+
+/* ---------- تحرير الحواف المستقيمة ---------- */
+function hitEdgeOf(p, wp) {
+  const tol = 7 / state.cam.z;
+  let best = null;
+  p.baseSubs.forEach((s, ri) => {
+    const ring = ringPts(p, ri);
+    const n = ring.length;
+    const cnt = s.closed ? n : n - 1;
+    for (let i = 0; i < cnt; i++) {
+      const a = mApply(p.M, ring[i][0], ring[i][1]);
+      const b = mApply(p.M, ring[(i + 1) % n][0], ring[(i + 1) % n][1]);
+      const t = ptSegDist(wp[0], wp[1], a[0], a[1], b[0], b[1]);
+      if (t[2] <= tol && (!best || t[2] < best.d)) best = { ri, i, d: t[2], a, b };
+    }
+  });
+  return best;
+}
+function edgeInfo() {
+  if (!state.edge) return null;
+  const p = byId(state.edge.pieceId);
+  if (!p) return null;
+  const ri = state.edge.ri, i = state.edge.i;
+  const ring = ringPts(p, ri);
+  const n = ring.length;
+  if (i >= n) return null;
+  const j = (i + 1) % n;
+  const A = ring[i], B = ring[j];
+  const wa = mApply(p.M, A[0], A[1]), wb = mApply(p.M, B[0], B[1]);
+  const dx = wb[0] - wa[0], dy = wb[1] - wa[1];
+  const len = Math.hypot(dx, dy);
+  const ang = (Math.atan2(dy, dx) * 180) / Math.PI;
+  const sub = p.baseSubs[ri];
+  const bulge = sub.bulges && sub.bulges[i] ? sub.bulges[i] : 0;
+  return { p, ri, i, j, A, B, wa, wb, len, ang, bulge,
+           horiz: Math.abs(dy) < 0.05, vert: Math.abs(dx) < 0.05, n };
+}
+function moveEdgeEndTo(which, wx, wy) {
+  const e = edgeInfo();
+  if (!e) return;
+  const p = e.p;
+  const lp = mApply(mInv(p.M), wx, wy);
+  const ring = ringPts(p, e.ri);
+  const k = which === 'a' ? e.i : e.j;
+  ring[k] = [Math.round(lp[0] * 1000) / 1000, Math.round(lp[1] * 1000) / 1000];
+  writeRing(p, e.ri, ring);
+  refreshEl(p); refreshCtxValues(); refreshJoint();
+}
+function setEdgeEnd(which, wx, wy) {
+  moveEdgeEndTo(which, wx, wy);
+  refreshCtx();
+}
+function straightenEdge(mode) {
+  const e = edgeInfo();
+  if (!e) return;
+  if (Math.abs(e.bulge) > 1e-9) return toast('هذا الضلع قوس، لا يمكن استقامته — استخدم «تنعيم» أو احذفه');
+  snap();
+  const p = e.p;
+  const ring = ringPts(p, e.ri);
+  let m = mode;
+  if (m === 'near') m = Math.abs(e.wb[0] - e.wa[0]) >= Math.abs(e.wb[1] - e.wa[1]) ? 'h' : 'v';
+  const b = ring[e.j].slice();
+  if (m === 'h') b[1] = ring[e.i][1]; else b[0] = ring[e.i][0];
+  ring[e.j] = [b[0], b[1]];
+  writeRing(p, e.ri, ring);
+  refreshEl(p); refreshCtx(); refreshJoint(true);
+  const e2 = edgeInfo();
+  toast((m === 'h' ? 'الضلع الآن أفقي تماماً' : 'الضلع الآن رأسي تماماً') + ' — طوله ' + ar(fmt(e2.len)) + ' مم');
+}
+function warnShapeEdit() {
+  let seen = false;
+  try { seen = localStorage.getItem('rasm.warn.edge') === '1'; } catch (err) {}
+  if (seen) return;
+  try { localStorage.setItem('rasm.warn.edge', '1'); } catch (err) {}
+  toast('تنبيه: تحرير الضلع يغيّر شكل القطعة نفسها — يمكن التراجع بزر «تراجع»');
+}
+function drawEdge(z) {
+  const e = edgeInfo();
+  if (!e) return;
+  const ci = chainInfo();
+  if (ci && ci.count >= 3) {
+    const ring = ringPts(ci.p, ci.ri);
+    let d = 'M' + r3(mApply(ci.p.M, ring[ci.i0][0], ring[ci.i0][1])[0]) + ' ' + r3(mApply(ci.p.M, ring[ci.i0][0], ring[ci.i0][1])[1]);
+    const cnt = ((ci.i1 - ci.i0 + ring.length) % ring.length) + 1;
+    for (let k = 1; k < cnt; k++) {
+      const q = mApply(ci.p.M, ring[(ci.i0 + k) % ring.length][0], ring[(ci.i0 + k) % ring.length][1]);
+      d += 'L' + r3(q[0]) + ' ' + r3(q[1]);
+    }
+    const cp = document.createElementNS(SVGNS, 'path');
+    cp.setAttribute('d', d);
+    cp.setAttribute('fill', 'none');
+    cp.setAttribute('stroke', '#4db8ff');
+    cp.setAttribute('stroke-width', String(9 / z));
+    cp.setAttribute('stroke-linecap', 'round');
+    cp.setAttribute('opacity', '0.55');
+    overlay.appendChild(cp);
+  }
+  const l = document.createElementNS(SVGNS, 'line');
+  l.setAttribute('x1', String(e.wa[0])); l.setAttribute('y1', String(e.wa[1]));
+  l.setAttribute('x2', String(e.wb[0])); l.setAttribute('y2', String(e.wb[1]));
+  l.setAttribute('stroke', '#ff4d6d');
+  l.setAttribute('stroke-width', String(6 / z));
+  l.setAttribute('stroke-linecap', 'round');
+  overlay.appendChild(l);
+  for (const q of [e.wa, e.wb]) {
+    const c = document.createElementNS(SVGNS, 'circle');
+    c.setAttribute('cx', String(q[0])); c.setAttribute('cy', String(q[1]));
+    c.setAttribute('r', String(6 / z));
+    c.setAttribute('fill', '#ff4d6d');
+    c.setAttribute('stroke', '#ffffff');
+    c.setAttribute('stroke-width', String(1.5 / z));
+    overlay.appendChild(c);
+  }
+  const t = document.createElementNS(SVGNS, 'text');
+  const mx = (e.wa[0] + e.wb[0]) / 2, my = (e.wa[1] + e.wb[1]) / 2;
+  t.setAttribute('x', String(mx)); t.setAttribute('y', String(my - 8 / z));
+  t.setAttribute('fill', '#ff4d6d');
+  t.setAttribute('font-size', String(12 / z));
+  t.setAttribute('font-family', 'system-ui,sans-serif');
+  t.setAttribute('text-anchor', 'middle');
+  t.setAttribute('direction', 'rtl');
+  t.textContent = (e.horiz ? 'أفقي ' : e.vert ? 'رأسي ' : 'مائل ') + ar(fmt(e.len)) + ' مم';
+  overlay.appendChild(t);
+}
+
+
+/* ---------- اختيار سلسلة وتحويلها إلى قوس ---------- */
+function subBulges(s) {
+  const b = s.bulges ? s.bulges.slice() : [];
+  while (b.length < s.pts.length) b.push(0);
+  return b.slice(0, s.pts.length);
+}
+function segAng(a, b) { return Math.atan2(b[1] - a[1], b[0] - a[0]); }
+function normPi(a) { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; return a; }
+function chainAt(p, wp) {
+  const h = hitEdgeOf(p, wp);
+  if (!h) return null;
+  const s = p.baseSubs[h.ri];
+  const ring = ringPts(p, h.ri);
+  const n = ring.length;
+  const closed = !!s.closed;
+  const segs = closed ? n : n - 1;
+  const bul = subBulges(s);
+  const lenOf = (k) => {
+    const a = ring[k % n], b = ring[(k + 1) % n];
+    return Math.hypot(b[0] - a[0], b[1] - a[1]);
+  };
+  const hasArc = (k) => Math.abs(bul[k % n] || 0) > 1e-9;
+  if (hasArc(h.i)) return { pieceId: p.id, ri: h.ri, i0: h.i, i1: h.i, n, arc: true };
+  let i0 = h.i, i1 = h.i;
+  const okNext = (k) => !hasArc(k) && lenOf(k) <= 8;
+  let turn = 0;
+  let guard = 0;
+  while (guard++ < 900) {
+    const prev = (i0 - 1 + segs) % segs;
+    if (!okNext(prev)) break;
+    const da = normPi(segAng(ring[prev % n], ring[(prev + 1) % n]) - segAng(ring[i0 % n], ring[(i0 + 1) % n]));
+    if (Math.abs(da) > (20 * Math.PI) / 180) break;
+    if (Math.abs(turn + da) > (150 * Math.PI) / 180) break;
+    turn += da;
+    i0 = prev;
+  }
+  guard = 0;
+  while (guard++ < 900) {
+    const nxt = (i1 + 1) % segs;
+    if (!okNext(nxt)) break;
+    const da = normPi(segAng(ring[nxt % n], ring[(nxt + 1) % n]) - segAng(ring[i1 % n], ring[(i1 + 1) % n]));
+    if (Math.abs(da) > (20 * Math.PI) / 180) break;
+    if (Math.abs(turn + da) > (150 * Math.PI) / 180) break;
+    turn += da;
+    i1 = nxt;
+  }
+  return { pieceId: p.id, ri: h.ri, i0, i1, n, segs, arc: false };
+}
+function chainInfo() {
+  const c = state.chain;
+  if (!c) return null;
+  const p = byId(c.pieceId);
+  if (!p) return null;
+  const ring = ringPts(p, c.ri);
+  const n = ring.length;
+  const cnt = ((c.i1 - c.i0 + n) % n) + 1;
+  if (cnt < 2) return null;
+  const pts = [];
+  for (let k = 0; k < cnt; k++) pts.push(ring[(c.i0 + k) % n]);
+  const last = (c.i0 + cnt - 1) % n;
+  const fit = fitCircle(pts);
+  const dev = fit ? chainDev(pts, fit.cx, fit.cy, fit.r) : Infinity;
+  let span = 0;
+  for (let k = 0; k < pts.length - 1; k++) span += Math.hypot(pts[k + 1][0] - pts[k][0], pts[k + 1][1] - pts[k][1]);
+  return { p, ri: c.ri, i0: c.i0, i1: last, pts, fit, dev, span, n, count: pts.length };
+}
+function arcSweep(a, b, fit, mid) {
+  const a0 = Math.atan2(a[1] - fit.cy, a[0] - fit.cx);
+  const b0 = Math.atan2(b[1] - fit.cy, b[0] - fit.cx);
+  const m0 = Math.atan2(mid[1] - fit.cy, mid[0] - fit.cx);
+  let d = normPi(b0 - a0);
+  if (d < 0) d += 2 * Math.PI;
+  let dm = normPi(m0 - a0);
+  if (dm < 0) dm += 2 * Math.PI;
+  return dm <= d ? d : d - 2 * Math.PI;
+}
+function applyArcFit(radius) {
+  const c = chainInfo();
+  if (!c) return toast('اختر سلسلة على الحافة أولاً');
+  const p = c.p, ring = ringPts(p, c.ri);
+  let fit = c.fit;
+  const a = c.pts[0], b = c.pts[c.pts.length - 1];
+  if (radius && radius > 0) {
+    // نصف قطر مكتوب: مركز على العمودي المنصّف للوتر
+    const mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2;
+    const dx = b[0] - a[0], dy = b[1] - a[1], ch = Math.hypot(dx, dy);
+    if (ch / 2 > radius) return toast('نصف القطر أصغر من نصف الوتر — لا يمكن');
+    const h = Math.sqrt(Math.max(0, radius * radius - (ch / 2) * (ch / 2)));
+    const ux = -dy / ch, uy = dx / ch;
+    let best = null;
+    for (const sgn of [1, -1]) {
+      const cand = { cx: mx + ux * h * sgn, cy: my + uy * h * sgn, r: radius };
+      const dv = chainDev(c.pts, cand.cx, cand.cy, cand.r);
+      if (!best || dv < best.dv) best = { cand, dv };
+    }
+    fit = best.cand;
+  }
+  if (!fit || !isFinite(fit.r)) return toast('تعذّر حساب قوس لهذه النقاط');
+  const dev = chainDev(c.pts, fit.cx, fit.cy, fit.r);
+  if (dev > 1.0 && !radius) return toast('هذه السلسلة ليست قوساً واحداً — أقصى انحراف ' + ar(dev.toFixed(2)) + ' مم. جرّب «تنعيم»');
+  const mid = c.pts[Math.floor(c.pts.length / 2)];
+  let th = arcSweep(a, b, fit, mid);
+  if (Math.abs(th) > Math.PI * 1.7) return toast('القوس أكبر من نصف دائرة تقريباً — لم أطبّقه');
+  const bulge = Math.tan(th / 4);
+  snap();
+  const bul = subBulges(p.baseSubs[c.ri]);
+  const newPts = [], newBul = [];
+  for (let k = 0; k < c.i0; k++) { newPts.push(ring[k]); newBul.push(bul[k]); }
+  newPts.push(a); newBul.push(bulge);
+  newPts.push(b);
+  for (let k = c.i1 + 1; k < ring.length; k++) { newPts.push(ring[k]); newBul.push(bul[k]); }
+  newBul[newPts.length - 1] = bul[ring.length - 1] || 0;
+  writeRing(p, c.ri, newPts, newBul);
+  state.chain = null;
+  refreshEl(p); refreshCtx(); refreshJoint(true);
+  toast('قوس منتظم: نصف القطر ' + ar(fmt(fit.r)) + ' مم، أقصى انحراف ' + ar(dev.toFixed(2)) + ' مم (' + ar(c.count) + ' نقطة ← ٢)');
+  state.lastArc = { r: fit.r, dev, count: c.count };
+}
+function lineDev(pts, i, j) {
+  let m = 0;
+  for (let k = i + 1; k < j; k++) {
+    const d = ptSegDist(pts[k][0], pts[k][1], pts[i][0], pts[i][1], pts[j][0], pts[j][1])[2];
+    if (d > m) m = d;
+  }
+  return m;
+}
+function fitSegRec(pts, i, j, tol, depth) {
+  const run = pts.slice(i, j + 1);
+  if (run.length <= 2) return [{ i, j, arc: false, dev: 0 }];
+  const ld = lineDev(pts, i, j);
+  if (ld <= tol) return [{ i, j, arc: false, dev: ld }];
+  const f = fitCircle(run);
+  if (f && isFinite(f.r) && f.r > 0.5 && f.r < 20000) {
+    const dv = chainDev(run, f.cx, f.cy, f.r);
+    if (dv <= tol) {
+      const th = arcSweep(run[0], run[run.length - 1], f, run[Math.floor(run.length / 2)]);
+      if (Math.abs(th) <= Math.PI * 1.8) return [{ i, j, arc: true, bulge: Math.tan(th / 4), r: f.r, dev: dv }];
+    }
+  }
+  if (depth > 16) return [{ i, j, arc: false, dev: ld }];
+  let md = -1, mk = -1;
+  for (let k = i + 1; k < j; k++) {
+    const d = ptSegDist(pts[k][0], pts[k][1], pts[i][0], pts[i][1], pts[j][0], pts[j][1])[2];
+    if (d > md) { md = d; mk = k; }
+  }
+  if (mk < 0) return [{ i, j, arc: false, dev: ld }];
+  return fitSegRec(pts, i, mk, tol, depth + 1).concat(fitSegRec(pts, mk, j, tol, depth + 1));
+}
+function smoothChain(tol) {
+  const c = chainInfo();
+  if (!c) return toast('المس ضلعاً في السلسلة أولاً');
+  const T = Math.max(0.02, tol || 0.1);
+  const segs = fitSegRec(c.pts, 0, c.pts.length - 1, T, 0);
+  let worst = 0, arcs = 0;
+  for (const s of segs) { worst = Math.max(worst, s.dev || 0); if (s.arc) arcs++; }
+  const outPts = [c.pts[0]], outBul = [0];
+  for (const s of segs) {
+    outBul[outBul.length - 1] = s.arc ? s.bulge : 0;
+    outPts.push(c.pts[s.j]);
+    outBul.push(0);
+  }
+  snap();
+  const p = c.p, ring = ringPts(p, c.ri);
+  const bul = subBulges(p.baseSubs[c.ri]);
+  const newPts = [], newBul = [];
+  for (let k = 0; k < c.i0; k++) { newPts.push(ring[k]); newBul.push(bul[k]); }
+  for (let k = 0; k < outPts.length; k++) { newPts.push(outPts[k]); newBul.push(outBul[k]); }
+  newBul[newPts.length - 1] = bul[ring.length - 1] || 0;
+  for (let k = c.i1 + 1; k < ring.length; k++) { newPts.push(ring[k]); newBul.push(bul[k]); }
+  writeRing(p, c.ri, newPts, newBul);
+  state.chain = null;
+  refreshEl(p); refreshCtx(); refreshJoint(true);
+  state.lastSmooth = { from: c.count, to: outPts.length - 1, dev: worst, tol: T, arcs };
+  toast('تنعيم: ' + ar(c.count) + ' نقطة ← ' + ar(outPts.length - 1) + ' مقطعاً (' + ar(arcs) + ' قوساً)، أقصى انحراف ' + ar(worst.toFixed(3)) + ' مم');
+}
+
 /* ---------- أشكال جديدة ---------- */
 const shapeName = (k) => ({ rect: 'مستطيل', tri: 'مثلث', circle: 'دائرة', line: 'خط' }[k] || 'شكل');
 function buildShapeSubs(p) {
@@ -1201,7 +2451,9 @@ function buildShapeSubs(p) {
 }
 function placeShape(kind, wx, wy) {
   snap();
-  const p = makePiece([], kind);
+  let td = targetDoc();
+  if (!td) { td = { id: 'd' + (++state.docSeq), name: 'رسم', fb: null }; state.docs.push(td); }
+  const p = makePiece([], kind, td.id);
   p.shape = { kind, w: kind === 'line' ? 30 : 20, h: 20 };
   p.tx = wx; p.ty = wy;
   buildShapeSubs(p);
@@ -1236,6 +2488,68 @@ function fieldBox(label, value, unit, onChange, step) {
 function refreshCtx() {
   const ctx = $('#ctx'), fields = $('#ctxFields'), name = $('#ctxName');
   fields.textContent = '';
+  const ti = tabInfo();
+  if (ti) {
+    const t = ti.t;
+    name.textContent = 'لسان محدد: ' + ar(fmt(t.width)) + ' عرضاً، ' + (t.depth < 0 ? ar(fmt(-t.depth)) + ' للداخل' : ar(fmt(t.depth)) + ' بروزاً') + '، على الحافة ' + sideName(t.side);
+    fields.appendChild(fieldBox('العرض', t.width, 'مم', (v) => { snap(); setTabSize(v, tabInfo().t.depth); }, 0.1));
+    fields.appendChild(fieldBox('البروز (سالب = داخل)', t.depth, 'مم', (v) => { snap(); setTabSize(tabInfo().t.width, v); }, 0.1));
+    fields.appendChild(fieldBox('على الحافة', t.pos, 'مم', (v) => { snap(); moveTab(v - tabInfo().t.pos); }, 0.1));
+    const seat = document.createElement('button');
+    seat.className = 'fbig';
+    seat.style.flex = '1 1 100%';
+    seat.textContent = 'إلى الفتحة';
+    seat.onclick = seatTabInSlot;
+    fields.appendChild(seat);
+    const del = document.createElement('button');
+    del.className = 'fdel';
+    del.textContent = 'حذف اللسان';
+    del.onclick = deleteTab;
+    fields.appendChild(del);
+    ctx.classList.add('on');
+    return;
+  }
+  const ei = edgeInfo();
+  if (ei) {
+    const kind = ei.horiz ? 'أفقي' : ei.vert ? 'رأسي' : 'مائل';
+    name.textContent = 'ضلع محدد: ' + ar(fmt(ei.len)) + ' مم، ' + kind +
+      (ei.horiz || ei.vert ? '' : ' (' + ar(fmt(Math.abs(ei.ang))) + '°)');
+    fields.appendChild(fieldBox('X١', ei.wa[0], 'مم', (v) => { snap(); setEdgeEnd('a', v, edgeInfo().wa[1]); }, 0.1));
+    fields.appendChild(fieldBox('Y١', ei.wa[1], 'مم', (v) => { snap(); setEdgeEnd('a', edgeInfo().wa[0], v); }, 0.1));
+    fields.appendChild(fieldBox('X٢', ei.wb[0], 'مم', (v) => { snap(); setEdgeEnd('b', v, edgeInfo().wb[1]); }, 0.1));
+    fields.appendChild(fieldBox('Y٢', ei.wb[1], 'مم', (v) => { snap(); setEdgeEnd('b', edgeInfo().wb[0], v); }, 0.1));
+    const row = document.createElement('div');
+    row.className = 'fbtns';
+    const mk = (label, fn, cls) => {
+      const b = document.createElement('button');
+      b.className = 'fbig' + (cls ? ' ' + cls : '');
+      b.textContent = label;
+      b.onclick = fn;
+      return b;
+    };
+    row.appendChild(mk('اجعله مستقيماً', () => straightenEdge('near')));
+    row.appendChild(mk('أفقي', () => straightenEdge('h')));
+    row.appendChild(mk('رأسي', () => straightenEdge('v')));
+    fields.appendChild(row);
+    const ci = chainInfo();
+    if (ci && ci.count >= 3) {
+      const head = document.createElement('div');
+      head.className = 'flabel';
+      head.style.flex = '1 1 100%';
+      head.style.color = '#8fd3ff';
+      head.textContent = 'سلسلة ' + ar(ci.count) + ' نقطة (طول ' + ar(fmt(ci.span)) + ' مم) — أقصى انحراف متوقع ' +
+        (ci.fit ? ar(ci.dev.toFixed(2)) + ' مم، نصف القطر ' + ar(fmt(ci.fit.r)) : '—');
+      fields.appendChild(head);
+      const row2 = document.createElement('div');
+      row2.className = 'fbtns';
+      row2.appendChild(mk('قوس منتظم', () => applyArcFit()));
+      row2.appendChild(mk('تنعيم ٠٫١', () => smoothChain(0.1)));
+      row2.appendChild(mk('تنعيم ٠٫٥', () => smoothChain(0.5)));
+      fields.appendChild(row2);
+    }
+    ctx.classList.add('on');
+    return;
+  }
   const info = notchInfo();
   if (info) {
     name.textContent = 'فتحة محددة: ' + ar(fmt(info.curW)) + ' × ' + ar(fmt(info.curD)) + ' مم';
@@ -1271,9 +2585,19 @@ function refreshCtx() {
   }
   ctx.classList.remove('on');
 }
+const sideName = (s) => ({ t: 'العليا', b: 'السفلى', l: 'اليسرى', r: 'اليمنى' }[s] || s);
 function refreshCtxValues() {
   const inputs = $('#ctxFields').querySelectorAll('input');
   const nameEl = $('#ctxName');
+  const ti = tabInfo();
+  if (ti && inputs.length >= 3) {
+    inputs[0].value = fmt(ti.t.width);
+    inputs[1].value = fmt(ti.t.depth);
+    inputs[2].value = fmt(ti.t.pos);
+    const ne = $('#ctxName');
+    if (ne) ne.textContent = 'لسان محدد: ' + ar(fmt(ti.t.width)) + ' عرضاً، ' + ar(fmt(ti.t.depth)) + ' بروزاً، على الحافة ' + sideName(ti.t.side);
+    return;
+  }
   const info = notchInfo();
   const list = selPieces();
   if (!inputs.length) return;
@@ -1293,7 +2617,11 @@ function refreshCtxValues() {
 /* ---------- التصدير ---------- */
 function bake(list) {
   const out = [];
-  for (const p of list) for (const s of p.baseSubs) out.push({ closed: s.closed, pts: s.pts.map((q) => mApply(p.M, q[0], q[1])) });
+  for (const p of list) for (const s of p.baseSubs) {
+    const uni = Math.abs(Math.abs(p.kx) - Math.abs(p.ky)) < 1e-6 && p.kx * p.ky > 0;
+    const bl = uni && s.bulges ? s.bulges.slice() : null;
+    out.push({ closed: s.closed, layer: p.layer || '0', pts: s.pts.map((q) => mApply(p.M, q[0], q[1])), bulges: bl });
+  }
   return out;
 }
 function stamp() {
@@ -1313,20 +2641,26 @@ function download(text, name, mime) {
 function exportSVG() {
   const list = state.sel.length ? selPieces() : state.pieces;
   if (!list.length) return toast('لا يوجد شيء للتصدير');
+  download(buildSVGText(list), 'rasm-' + stamp() + '.svg', 'image/svg+xml');
+}
+function buildSVGText(list) {
   const subs = bake(list);
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
   for (const s of subs) for (const q of s.pts) { x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); y0 = Math.min(y0, q[1]); y1 = Math.max(y1, q[1]); }
   const W = x1 - x0, H = y1 - y0;
-  const moved = subs.map((s) => ({ closed: s.closed, pts: s.pts.map((q) => [q[0] - x0, q[1] - y0]) }));
+  const moved = subs.map((s) => ({ closed: s.closed, bulges: s.bulges, pts: s.pts.map((q) => [q[0] - x0, q[1] - y0]) }));
   const d = subsToD(moved);
   const svg = '<?xml version="1.0" encoding="UTF-8"?>\n' +
     '<svg xmlns="http://www.w3.org/2000/svg" width="' + W.toFixed(3) + 'mm" height="' + H.toFixed(3) + 'mm" viewBox="0 0 ' + W.toFixed(3) + ' ' + H.toFixed(3) + '">\n' +
     '<g fill="none" stroke="#000000" stroke-width="0.1">\n<path d="' + d + '"/>\n</g>\n</svg>\n';
-  download(svg, 'rasm-' + stamp() + '.svg', 'image/svg+xml');
+  return svg;
 }
 function exportDXF() {
   const list = state.sel.length ? selPieces() : state.pieces;
   if (!list.length) return toast('لا يوجد شيء للتصدير');
+  download(buildDXFText(list), 'rasm-' + stamp() + '.dxf', 'application/dxf');
+}
+function buildDXFText(list) {
   const subs = bake(list);
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
   for (const s of subs) for (const q of s.pts) { x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); y0 = Math.min(y0, q[1]); y1 = Math.max(y1, q[1]); }
@@ -1339,20 +2673,27 @@ function exportDXF() {
   w(9, '$EXTMIN'); w(10, '0.0'); w(20, '0.0'); w(30, '0.0');
   w(9, '$EXTMAX'); w(10, (x1 - x0).toFixed(4)); w(20, (y1 - y0).toFixed(4)); w(30, '0.0');
   w(0, 'ENDSEC');
+  const layerNames = ['0'];
+  for (const s of subs) if (s.layer && layerNames.indexOf(s.layer) < 0) layerNames.push(s.layer);
   w(0, 'SECTION'); w(2, 'TABLES');
-  w(0, 'TABLE'); w(2, 'LAYER'); w(70, 1);
-  w(0, 'LAYER'); w(2, '0'); w(70, 0); w(62, 7); w(6, 'CONTINUOUS');
+  w(0, 'TABLE'); w(2, 'LAYER'); w(70, layerNames.length);
+  for (const ln of layerNames) { w(0, 'LAYER'); w(2, ln); w(70, 0); w(62, 7); w(6, 'CONTINUOUS'); }
   w(0, 'ENDTAB'); w(0, 'ENDSEC');
   w(0, 'SECTION'); w(2, 'ENTITIES');
   for (const s of subs) {
     const pts = s.pts;
     if (pts.length < 2) continue;
-    w(0, 'LWPOLYLINE'); w(100, 'AcDbEntity'); w(8, '0'); w(100, 'AcDbPolyline');
+    w(0, 'LWPOLYLINE'); w(100, 'AcDbEntity'); w(8, s.layer || '0'); w(100, 'AcDbPolyline');
     w(90, pts.length); w(70, s.closed ? 1 : 0); w(43, '0.0');
-    for (const q of pts) { w(10, (q[0] - x0).toFixed(4)); w(20, ((y1 - q[1])).toFixed(4)); }
+    for (let qi = 0; qi < pts.length; qi++) {
+      const q = pts[qi];
+      w(10, (q[0] - x0).toFixed(4)); w(20, ((y1 - q[1])).toFixed(4));
+      const bl = s.bulges && s.bulges[qi];
+      if (bl) w(42, (-bl).toFixed(8));
+    }
   }
   w(0, 'ENDSEC'); w(0, 'EOF');
-  download(L.join('\r\n') + '\r\n', 'rasm-' + stamp() + '.dxf', 'application/dxf');
+  return L.join('\r\n') + '\r\n';
 }
 
 /* ---------- تحميل الملفات ---------- */
@@ -1360,6 +2701,83 @@ function resetScene() {
   state.pieces = []; state.sel = []; state.notch = null; state.history = []; state.hi = -1;
   renderAll(); refreshCtx(); refreshUndoBtns();
 }
+/* ---------- التصاميم داخل الصفحة ---------- */
+const docPieces = (doc) => state.pieces.filter((p) => p.g === doc.id);
+function docBBox(doc) { return unionBBox(docPieces(doc)); }
+function shiftDoc(doc, dx, dy) {
+  for (const p of docPieces(doc)) { p.tx += dx; p.ty += dy; syncM(p); }
+}
+function selectedDoc() {
+  if (!state.sel.length) return null;
+  const gs = new Set(selPieces().map((p) => p.g));
+  if (gs.size === 1) { const g = [...gs][0]; return state.docs.find((d) => d.id === g) || null; }
+  return null;
+}
+function targetDoc() { return selectedDoc() || state.docs[state.docs.length - 1] || null; }
+function placeBeside(doc) {
+  if (!doc) return;
+  const others = state.pieces.filter((p) => p.g !== doc.id);
+  const ob = unionBBox(others);
+  const db = docBBox(doc);
+  if (ob && db) shiftDoc(doc, ob.x1 + 20 - db.x0, 0);
+}
+function placeOnOrigin(doc) {
+  if (!doc || !doc.fb) return;
+  const db = docBBox(doc);
+  if (!db) return;
+  shiftDoc(doc, doc.fb.x0 - db.x0, doc.fb.y0 - db.y0);
+}
+function selectDoc(doc) {
+  if (!doc) return;
+  state.sel = docPieces(doc).map((p) => p.id);
+  state.notch = null;
+  renderAll(); refreshCtx(); renderDocs();
+}
+function deleteDoc(doc) {
+  if (!doc) return;
+  snap();
+  state.pieces = state.pieces.filter((p) => p.g !== doc.id);
+  state.docs = state.docs.filter((d) => d.id !== doc.id);
+  state.sel = []; state.notch = null;
+  renderAll(); refreshCtx(); renderDocs();
+  toast('حُذف: ' + doc.name);
+}
+function renderDocs() {
+  const wrap = $('#docs'), chips = $('#docChips');
+  if (!wrap || !chips) return;
+  const show = state.docs.length > 1;
+  wrap.classList.toggle('on', show);
+  if (!show) { chips.textContent = ''; return; }
+  chips.textContent = '';
+  const cur = selectedDoc();
+  for (const d of state.docs) {
+    const b = document.createElement('button');
+    b.className = 'chip' + (cur && cur.id === d.id ? ' on' : '');
+    const eye = document.createElement('span');
+    eye.className = 'chipEye';
+    eye.textContent = docPieces(d).every((p) => p.hidden) ? '🚫' : '👁';
+    eye.onclick = (ev) => {
+      ev.stopPropagation();
+      const ps = docPieces(d);
+      const hide = !ps.every((p) => p.hidden);
+      for (const p of ps) p.hidden = hide;
+      renderAll(); renderDocs();
+    };
+    b.appendChild(eye);
+    const nm = document.createElement('span');
+    nm.className = 'chipName';
+    nm.textContent = d.name.length > 14 ? d.name.slice(0, 12) + '…' : d.name;
+    b.appendChild(nm);
+    b.onclick = () => selectDoc(d);
+    const x = document.createElement('span');
+    x.className = 'chipX';
+    x.textContent = '✕';
+    x.onclick = (ev) => { ev.stopPropagation(); deleteDoc(d); };
+    b.appendChild(x);
+    chips.appendChild(b);
+  }
+}
+
 function loadText(text, name, append) {
   let res;
   const head = text.slice(0, 4000);
@@ -1367,46 +2785,69 @@ function loadText(text, name, append) {
   else if (/SECTION/.test(head) && /(ENTITIES|LWPOLYLINE|POLYLINE|LINE|ARC|CIRCLE)/.test(text)) res = importDXF(text);
   else throw new Error('لم أتعرف على الملف. يجب أن يكون SVG أو DXF.');
   if (!res.pieces.length) throw new Error('لم أجد أي رسم داخل الملف.');
-  if (!append) { state.pieces = []; state.sel = []; state.notch = null; }
+  if (!append) {
+    state.pieces = []; state.sel = []; state.notch = null; state.history = []; state.hi = -1;
+    state.docs = []; state.docSeq = 0;
+  } else {
+    snap();
+  }
+  const doc = { id: 'd' + (++state.docSeq), name: (name || 'تصميم').replace(/\.(dxf|svg)$/i, ''), fb: null };
+  for (const p of res.pieces) p.g = doc.id;
+  const fb = unionBBox(res.pieces);
+  doc.fb = fb ? { x0: fb.x0, y0: fb.y0, x1: fb.x1, y1: fb.y1 } : null;
   state.pieces = state.pieces.concat(res.pieces);
-  state.fileName = name || 'رسم';
+  state.docs.push(doc);
+  if (append) placeBeside(doc);
+  state.fileName = state.docs.map((d) => d.name).join(' + ');
   state.fileNote = res.note;
-  state.history = []; state.hi = -1;
+  state.sel = append ? res.pieces.map((p) => p.id) : [];
+  state.notch = null;
   snap();
-  renderAll(); refreshCtx();
+  renderAll(); refreshCtx(); renderDocs();
   fitView();
   updateTop();
   return res.pieces.length;
 }
-function readFiles(files) {
+
+function readFiles(files, append) {
   const list = Array.from(files || []);
   if (!list.length) return;
-  let done = 0, first = true, errors = [];
-  list.forEach((f, idx) => {
+  let idx = 0;
+  const next = () => {
+    if (idx >= list.length) { updateTop(); return; }
+    const f = list[idx];
     const r = new FileReader();
     r.onload = () => {
       try {
-        loadText(String(r.result), f.name, !first && list.length > 1);
-        if (first) first = false;
-        done++;
-        if (done === list.length) toast('فُتح: ' + list.map((x) => x.name).join('، ') + ' — ' + ar(String(state.pieces.length)) + ' قطعة', 3200);
+        loadText(String(r.result), f.name, !!append || idx > 0);
+        toast(((append || idx > 0) ? 'أُضيف: ' : 'فُتح: ') + f.name + ' — ' + ar(String(state.pieces.length)) + ' قطعة', 3000);
       } catch (e) {
-        errors.push(f.name + ': ' + e.message);
-        done++;
-        if (errors.length) toast(errors[0], 4200);
+        toast(f.name + ': ' + e.message, 4500);
       }
+      idx++; next();
     };
-    r.onerror = () => { errors.push(f.name + ': تعذّرت قراءة الملف'); };
+    r.onerror = () => { toast(f.name + ': تعذّرت قراءة الملف', 4000); idx++; next(); };
     r.readAsText(f);
-  });
+  };
+  next();
 }
 
 /* ---------- الأزرار ---------- */
 function wire() {
   const on = (sel, fn) => { const el = $(sel); if (el) el.onclick = fn; };
-  on('#bOpen', () => $('#fileIn').click());
+  on('#bOpen', () => { appendNext = false; $('#fileIn').click(); });
+  on('#bAddFile', () => { appendNext = true; $('#fileIn').click(); });
+  on('#bLock', () => {
+    state.lock = state.lock === null ? 'x' : state.lock === 'x' ? 'y' : null;
+    const el = $('#bLock');
+    el.textContent = state.lock === 'x' ? 'قفل س' : state.lock === 'y' ? 'قفل ص' : 'حر';
+    el.classList.toggle('on', !!state.lock);
+    toast(state.lock === 'x' ? 'التحريك في اتجاه س فقط، بدقة ٠٫١ مم'
+      : state.lock === 'y' ? 'التحريك في اتجاه ص فقط، بدقة ٠٫١ مم'
+      : 'تحريك حر بمحاذاة ٠٫٥ مم');
+  });
   const fi = $('#fileIn');
-  if (fi) fi.addEventListener('change', (e) => { readFiles(e.target.files); e.target.value = ''; });
+  if (fi) fi.addEventListener('change', (e) => { readFiles(e.target.files, appendNext); appendNext = false; e.target.value = ''; });
   on('#bPaste', () => { $('#pasteArea').value = ''; $('#sheet').classList.add('on'); setTimeout(() => $('#pasteArea').focus(), 120); });
   on('#bClose', () => $('#sheet').classList.remove('on'));
   on('#bClip', async () => {
@@ -1421,7 +2862,24 @@ function wire() {
     try { loadText(t, 'لصق', false); $('#sheet').classList.remove('on'); toast('فُتح الرسم — ' + ar(String(state.pieces.length)) + ' قطعة'); }
     catch (e) { toast(e.message, 4200); }
   });
+  initRail();
   on('#bFit', fitView);
+  on('#bClear', clearMarks);
+  on('#bRailR', () => setRail('r', document.body.classList.contains('offR'), true));
+  on('#bRailL', () => setRail('l', document.body.classList.contains('offL'), true));
+  on('#bStraight', () => { if (state.edge) straightenEdge('near'); else toast('المس ضلعاً أولاً ثم اضغط «استقامة»'); });
+  on('#bSmooth', () => {
+    const ci = chainInfo();
+    if (!ci || ci.count < 3) return toast('المس ضلعاً في سلسلة منحنية أولاً');
+    if (ci.dev <= 0.5) applyArcFit(); else smoothChain(0.1);
+  });
+  on('#bSnap', () => {
+    state.snapOn = !state.snapOn;
+    const el = $('#bSnap');
+    el.classList.toggle('on', state.snapOn);
+    if (!state.snapOn) { state.snapInfo = null; renderSnapRep(); }
+    toast(state.snapOn ? 'الالتقاط مفعّل: اللسان يقفز إلى الفتحة عند الاقتراب' : 'الالتقاط مغلق: تحريك حر');
+  });
   on('#zIn', () => { const v = viewSize(); zoomAt(v.w / 2, v.h / 2, 1.3); });
   on('#zOut', () => { const v = viewSize(); zoomAt(v.w / 2, v.h / 2, 1 / 1.3); });
   on('#bAdd', () => {
@@ -1442,10 +2900,32 @@ function wire() {
   on('#bSvg', exportSVG);
   on('#bDxf', exportDXF);
   on('#bNotch', () => {
-    if (!selPieces().length) return toast('حدد القطعة أولاً');
-    state.notchAdd = !state.notchAdd;
-    $('#bNotch').classList.toggle('on', state.notchAdd);
-    toast(state.notchAdd ? 'ارسم بإصبعك على حافة القطعة مكان الفتحة الجديدة' : 'أُلغي وضع الفتحة');
+    const order = [null, 'notch', 'tab'];
+    const cur = order.indexOf(state.featureMode || null);
+    state.featureMode = order[(cur + 1) % 3];
+    state.notchAdd = state.featureMode === 'notch';
+    state.tabAdd = state.featureMode === 'tab';
+    state.tab = null;
+    const el = $('#bNotch');
+    el.classList.toggle('on', !!state.featureMode);
+    el.querySelector('span:last-child').textContent =
+      state.featureMode === 'notch' ? 'فتحة' : state.featureMode === 'tab' ? 'لسان' : 'فتحة/لسان';
+    toast(state.featureMode === 'notch' ? 'وضع الفتحة: المس فتحة لتعديلها، أو ارسم على الحافة لإضافة فتحة'
+      : state.featureMode === 'tab' ? 'وضع اللسان: المس لساناً لتعديله، أو المس الحافة لإضافة لسان'
+      : 'أُلغي وضع التعديل');
+    refreshCtx();
+  });
+  on('#bOnOrigin', () => {
+    const d = targetDoc();
+    if (!d) return toast('لا يوجد تصميم');
+    snap(); placeOnOrigin(d); renderAll(); renderDocs();
+    toast('حاذيت «' + d.name + '» على نقطة الأصل');
+  });
+  on('#bBeside', () => {
+    const d = targetDoc();
+    if (!d || state.docs.length < 2) return toast('أضف تصميماً ثانياً أولاً');
+    snap(); placeBeside(d); renderAll(); renderDocs();
+    toast('وضعت «' + d.name + '» إلى يمين المحتوى');
   });
   on('#bShape', () => { $('#shapeSheet').classList.add('on'); });
   on('#bShapeClose', () => { $('#shapeSheet').classList.remove('on'); });

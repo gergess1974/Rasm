@@ -1,6 +1,6 @@
 /* رسم — service worker: يجلب الأحدث أولاً، ويعمل بلا إنترنت عند الفشل */
-const CACHE = 'rasm-v1';
-const ASSETS = ['./', './index.html', './sw.js'];
+const CACHE = 'rasm-v5';
+const ASSETS = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './sw.js'];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)).catch(() => {}).then(() => self.skipWaiting()));
 });
