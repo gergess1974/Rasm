@@ -1,6 +1,6 @@
 /* رسم — service worker: يجلب الأحدث أولاً، ويعمل بلا إنترنت عند الفشل */
-const CACHE = 'rasm-v5';
-const ASSETS = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './sw.js'];
+const CACHE = 'rasm-v6';
+const ASSETS = ['./', './index.html', './trace.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './sw.js'];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)).catch(() => {}).then(() => self.skipWaiting()));
 });
@@ -16,6 +16,10 @@ self.addEventListener('fetch', (e) => {
       const copy = res.clone();
       caches.open(CACHE).then((c) => c.put(e.request, copy)).catch(() => {});
       return res;
-    }).catch(() => caches.match(e.request).then((m) => m || caches.match('./index.html')))
+    }).catch(() => caches.match(e.request).then((m) => {
+      if (m) return m;
+      if (e.request.mode === 'navigate') return caches.match('./index.html');
+      return Response.error();
+    }))
   );
 });

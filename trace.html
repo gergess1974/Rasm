@@ -1,0 +1,1001 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#14161a">
+<title>من صورة — رسم</title>
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2314161a'/%3E%3Cpath d='M16 44 L32 16 L48 44 Z' fill='none' stroke='%23ffb545' stroke-width='5'/%3E%3C/svg%3E">
+<style>
+:root{--bg:#14161a;--panel:#1e2128;--panel2:#272b34;--line:#3a3f4b;--ink:#f2f3f5;--dim:#9aa1ad;--acc:#ffb545;--sel:#ff8a3d;--ok:#3fb98a;--blue:#4aa3d0}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);
+  font-family:"Noto Naskh Arabic","Segoe UI",system-ui,-apple-system,sans-serif;
+  user-select:none;-webkit-user-select:none;overscroll-behavior:none}
+#app{display:flex;flex-direction:column;height:100%;height:100dvh}
+#top{flex:0 0 auto;display:flex;align-items:center;gap:6px;padding:7px 9px;background:var(--panel);border-bottom:1px solid var(--line)}
+#top h1{margin:0;font-size:17px;font-weight:700;flex:1 1 auto;text-align:center}
+#top a,#top button{flex:0 0 auto;height:34px;min-width:40px;padding:0 10px;border-radius:9px;border:1px solid var(--line);
+  background:var(--panel2);color:var(--ink);font-family:inherit;font-size:13px;font-weight:700;
+  display:flex;align-items:center;justify-content:center;text-decoration:none}
+#stageWrap{position:relative;flex:1 1 auto;min-height:0;background:#0f1115}
+#cv{display:block;width:100%;height:100%;touch-action:none}
+#hint{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:26px;text-align:center;
+  color:var(--dim);font-size:15px;line-height:1.95;pointer-events:none}
+#toast{position:absolute;bottom:10px;right:50%;transform:translateX(50%);background:rgba(30,33,40,.97);
+  border:1px solid var(--line);border-radius:12px;padding:9px 14px;font-size:13.5px;max-width:92%;
+  opacity:0;transition:opacity .18s;pointer-events:none;z-index:9;text-align:center;line-height:1.6}
+#toast.on{opacity:1}
+#bar{flex:0 0 auto;background:var(--panel);border-top:1px solid var(--line);padding:6px 8px 0;
+  padding-bottom:calc(6px + env(safe-area-inset-bottom,0px))}
+#stat{font-size:11.5px;color:var(--dim);padding:0 2px 5px;display:flex;gap:8px;flex-wrap:wrap}
+#stat b{color:var(--acc);font-weight:700}
+#tabs{display:flex;gap:4px;padding-bottom:6px}
+#tabs button{flex:1 1 0;height:36px;border-radius:9px;border:1px solid var(--line);background:var(--panel2);
+  color:var(--ink);font-family:inherit;font-size:11.5px;font-weight:700;padding:0 2px;line-height:1.1}
+#tabs button.on{background:var(--acc);color:#14161a;border-color:var(--acc)}
+#sheet{max-height:37vh;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-bottom:6px}
+.sec{display:none}.sec.on{display:block}
+.row{display:flex;gap:6px;margin:5px 0}
+.row>*{flex:1 1 0}
+button.b{height:42px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:var(--ink);
+  font-family:inherit;font-size:13px;font-weight:700}
+button.b:disabled{opacity:.42}
+button.b.pri{background:var(--acc);color:#14161a;border-color:var(--acc)}
+button.b.ok{background:#1d4a3a;border-color:#2f7d61;color:#c9f5e2}
+button.b.on{background:#153243;border-color:#2c7fa8;color:#bfe6ff}
+label.sl{display:block;margin:7px 2px 2px;font-size:12px;color:var(--dim)}
+label.sl b{color:var(--ink);font-weight:700}
+input[type=range]{width:100%;height:34px;accent-color:var(--acc);background:transparent}
+input[type=number],input[type=text]{width:100%;height:42px;border-radius:10px;border:1px solid var(--line);
+  background:var(--panel2);color:var(--ink);font-family:inherit;font-size:15px;padding:0 10px}
+.note{font-size:11.5px;color:var(--dim);line-height:1.75;margin:6px 2px}
+.chk{display:flex;align-items:center;gap:8px;margin:8px 2px;font-size:13px}
+.chk input{width:20px;height:20px;accent-color:var(--acc)}
+.kv{display:flex;justify-content:space-between;font-size:12.5px;padding:4px 2px;border-bottom:1px solid #2b2f38}
+.kv span:last-child{color:var(--acc);font-weight:700}
+#modal{position:fixed;inset:0;background:rgba(8,9,11,.72);display:none;align-items:center;justify-content:center;z-index:40;padding:20px}
+#modal.on{display:flex}
+#modalBox{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;width:100%;max-width:340px}
+#modalBox h3{margin:0 0 8px;font-size:15px}
+#help{position:fixed;inset:0;background:rgba(8,9,11,.8);display:none;z-index:41;padding:18px;overflow:auto}
+#help.on{display:block}
+#helpBox{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;max-width:420px;margin:0 auto;font-size:13px;line-height:1.95}
+#helpBox h3{margin:0 0 8px;font-size:16px}
+#helpBox ol{padding-inline-start:18px;margin:6px 0}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="top">
+    <a href="./index.html">‹ رسم</a>
+    <h1>من صورة</h1>
+    <button id="bHelp">؟</button>
+  </div>
+  <div id="stageWrap">
+    <canvas id="cv"></canvas>
+    <div id="hint">اختر صورة فيها رسم غامق على ورق أبيض<br>ثم اضبط العتبة حتى تظهر الحدود</div>
+    <div id="toast"></div>
+  </div>
+  <div id="bar">
+    <div id="stat"><span>مسارات <b id="stPaths">٠</b></span><span>ثقوب <b id="stHoles">٠</b></span><span>المقياس <b id="stScale">بلا معايرة</b></span><span>المقاس <b id="stSize">—</b></span></div>
+    <div id="tabs">
+      <button data-tab="1" class="on">صورة</button>
+      <button data-tab="2">عتبة</button>
+      <button data-tab="3">معايرة</button>
+      <button data-tab="4">مراجعة</button>
+      <button data-tab="5">تصدير</button>
+    </div>
+    <div id="sheet">
+      <div class="sec on" id="s1">
+        <div class="row">
+          <button class="b pri" id="bGallery">من المعرض</button>
+          <button class="b" id="bCamera">من الكاميرا</button>
+        </div>
+        <div class="note" id="imgInfo">لم تُختر صورة بعد. يصلح: رسم بالقلم الأسود على ورق أبيض، شعار، صورة ظلّية على خلفية سادة. لا تصلح: صور فوتوغرافية مائلة أو بإضاءة متغيّرة.</div>
+      </div>
+      <div class="sec" id="s2">
+        <label class="sl">العتبة: <b id="vThr">١٢٨</b></label>
+        <input type="range" id="rThr" min="1" max="254" value="128">
+        <label class="sl">التباين: <b id="vCon">١٫٠</b></label>
+        <input type="range" id="rCon" min="0.2" max="3" step="0.05" value="1">
+        <div class="chk"><input type="checkbox" id="cInv"><label for="cInv">اعكس: الرسم فاتح والورق غامق</label></div>
+        <div class="chk"><input type="checkbox" id="cDen"><label for="cDen">قلّل الضجيج (تنعيم خفيف للصورة)</label></div>
+        <div class="chk"><input type="checkbox" id="cMask" checked><label for="cMask">أظهر القناع فوق الصورة</label></div>
+        <div class="row"><button class="b" id="bAuto">عتبة تلقائية</button></div>
+        <div class="note">حرّك العتبة حتى تصير الحدود نظيفة متصلة. كلما زاد التباين قلّت الخطوط الرمادية الداخلة.</div>
+      </div>
+      <div class="sec" id="s3">
+        <div class="row"><button class="b" id="bRuler">ارسم طولاً معلوماً</button></div>
+        <div class="note" id="calNote">الطريقة الأدق: ضع مسطرة أو جسماً بطول معروف بجانب الرسم في الصورة، ثم ارسم فوقه بإصبعك وأدخل طوله بالمليمتر.</div>
+        <div class="row">
+          <input type="number" id="fMMPP" step="0.0001" min="0.0001" placeholder="مم لكل بكسل">
+          <button class="b" id="bApplyMMPP" style="flex:0 0 90px">طبّق</button>
+        </div>
+        <div class="note">أو أدخل «مم لكل بكسل» من الصورة الأصلية إن كنت تعرفه.</div>
+        <div class="kv"><span>المقياس الحالي</span><span id="calNow">بلا معايرة</span></div>
+        <div class="kv"><span>مقاس الرسم</span><span id="calSize">—</span></div>
+      </div>
+      <div class="sec" id="s4">
+        <div class="note">المس أى مسار على الصورة لتحديده. المسار المحدد يصير برتقالياً فاتحاً.</div>
+        <div class="kv"><span>المحدد</span><span id="selInfo">لا شيء</span></div>
+        <div class="row">
+          <button class="b" id="bDel">احذف المحدد</button>
+          <button class="b" id="bLayer">CUT / ENGRAVE</button>
+        </div>
+        <div class="row">
+          <input type="number" id="fMinArea" step="0.1" min="0" placeholder="أصغر مساحة (مم²)">
+          <button class="b" id="bDropSmall" style="flex:0 0 110px">احذف الأصغر</button>
+        </div>
+        <div class="row"><button class="b" id="bRestore">أعد كل المسارات</button></div>
+        <div class="kv"><span>مسارات باقية</span><span id="revCount">٠</span></div>
+      </div>
+      <div class="sec" id="s5">
+        <div class="row"><button class="b pri" id="bOpen">افتح في رسم</button></div>
+        <div class="note">ينسخ الرسم ويحوّلك إلى «رسم»: اضغط «لصق» ثم «من الحافظة» ثم «تحميل».</div>
+        <div class="row">
+          <button class="b" id="bSVG">صدّر SVG</button>
+          <button class="b" id="bDXF">صدّر DXF</button>
+        </div>
+        <div class="note" id="expNote">لا يمكن التصدير قبل المعايرة — اضبط المقياس من تبويب «معايرة».</div>
+      </div>
+    </div>
+  </div>
+</div>
+<div id="modal"><div id="modalBox">
+  <h3 id="mTitle">طول الخط بالمليمتر</h3>
+  <input type="number" id="mInput" step="0.1" min="0.1" placeholder="مثال: ٥٠">
+  <div class="row" style="margin-top:8px">
+    <button class="b pri" id="mOk">تأكيد</button>
+    <button class="b" id="mCancel">إلغاء</button>
+  </div>
+</div></div>
+<div id="help"><div id="helpBox">
+  <h3>كيف تستخدمها</h3>
+  <ol>
+    <li>«صورة»: اختر صورة من المعرض أو التقطها.</li>
+    <li>«عتبة»: حرّك العتبة حتى تظهر حدود الرسم نظيفة، وأزل الضجيج إن لزم.</li>
+    <li>«معايرة»: ارسم طولاً معلوماً على الصورة وأدخل طوله بالمليمتر. بلا معايرة لا يخرج ملف.</li>
+    <li>«مراجعة»: احذف المسارات التي لا تريدها، وحدّد كل مسار CUT أو ENGRAVE.</li>
+    <li>«تصدير»: «افتح في رسم» ينقلك إلى المحرّر مع الرسم في الحافظة، أو صدّر SVG أو DXF.</li>
+  </ol>
+  <div class="row" style="margin-top:8px"><button class="b pri" id="bHelpClose">فهمت</button></div>
+</div></div>
+<input type="file" id="fileIn" accept="image/*" style="display:none">
+<input type="file" id="fileCam" accept="image/*" capture="environment" style="display:none">
+<script>
+/* رسم — من صورة: نواة التتبّع (بلا DOM) */
+const TC = (function () {
+  function traceContours(mask, W, H) {
+    const F = (x, y) => x >= 0 && y >= 0 && x < W && y < H && mask[y * W + x] === 1;
+    const VW = W + 1, adj = new Map();
+    const add = (ax, ay, bx, by) => {
+      const k = ay * VW + ax; let a = adj.get(k); if (!a) { a = []; adj.set(k, a); } a.push([bx, by]);
+    };
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      if (!F(x, y)) continue;
+      if (!F(x, y - 1)) add(x, y, x + 1, y);
+      if (!F(x + 1, y)) add(x + 1, y, x + 1, y + 1);
+      if (!F(x, y + 1)) add(x + 1, y + 1, x, y + 1);
+      if (!F(x - 1, y)) add(x, y + 1, x, y);
+    }
+    const BIG = VW * (H + 1), used = new Set(), loops = [];
+    const ek = (ax, ay, bx, by) => (ay * VW + ax) * BIG + (by * VW + bx);
+    for (const [k, arr] of adj) {
+      const ax = k % VW, ay = Math.floor(k / VW);
+      for (const [bx0, by0] of arr) {
+        if (used.has(ek(ax, ay, bx0, by0))) continue;
+        used.add(ek(ax, ay, bx0, by0));
+        const pts = [[ax, ay], [bx0, by0]];
+        let px = ax, py = ay, cx = bx0, cy = by0, guard = 0;
+        while (guard++ < 4000000) {
+          const nk = cy * VW + cx;
+          if (nk === k) break;
+          const cand = adj.get(nk); if (!cand) break;
+          const inx = cx - px, iny = cy - py;
+          let best = -1, bestA = -9;
+          for (let j = 0; j < cand.length; j++) {
+            const nx = cand[j][0], ny = cand[j][1];
+            if (used.has(ek(cx, cy, nx, ny))) continue;
+            const ox = nx - cx, oy = ny - cy;
+            const a = Math.atan2(inx * oy - iny * ox, inx * ox + iny * oy);
+            if (a > bestA) { bestA = a; best = j; }
+          }
+          if (best < 0) break;
+          const nx = cand[best][0], ny = cand[best][1];
+          used.add(ek(cx, cy, nx, ny));
+          px = cx; py = cy; cx = nx; cy = ny;
+          pts.push([cx, cy]);
+        }
+        if (pts.length > 3) loops.push(pts);
+      }
+    }
+    return loops;
+  }
+
+  function areaOf(pts) {
+    let s = 0;
+    for (let i = 0; i < pts.length - 1; i++) s += pts[i][0] * pts[i + 1][1] - pts[i + 1][0] * pts[i][1];
+    return s / 2;
+  }
+
+  function ptSeg(px, py, ax, ay, bx, by) {
+    const dx = bx - ax, dy = by - ay, L = dx * dx + dy * dy;
+    let t = L ? ((px - ax) * dx + (py - ay) * dy) / L : 0;
+    t = Math.max(0, Math.min(1, t));
+    const qx = ax + t * dx, qy = ay + t * dy;
+    return Math.hypot(px - qx, py - qy);
+  }
+
+  function rdpOpen(pts, i, j, tol, out) {
+    // keeps pts[i] and pts[j]; appends interior points of the kept set
+    const stack = [[i, j]];
+    const keep = new Uint8Array(j - i + 1);
+    keep[0] = 1; keep[j - i] = 1;
+    while (stack.length) {
+      const [a, b] = stack.pop();
+      if (b - a < 2) continue;
+      let md = -1, mk = -1;
+      for (let k = a + 1; k < b; k++) {
+        const d = ptSeg(pts[k][0], pts[k][1], pts[a][0], pts[a][1], pts[b][0], pts[b][1]);
+        if (d > md) { md = d; mk = k; }
+      }
+      if (md > tol && mk > 0) { keep[mk - i] = 1; stack.push([a, mk], [mk, b]); }
+    }
+    for (let k = i; k <= j; k++) if (keep[k - i]) out.push(pts[k]);
+    return out;
+  }
+
+  function simplify(pts, tol) {
+    // closed loop (first == last). split at farthest point from pts[0]
+    const n = pts.length;
+    if (n < 5) return pts.slice();
+    let far = 1, fd = -1;
+    for (let k = 1; k < n - 1; k++) {
+      const d = Math.hypot(pts[k][0] - pts[0][0], pts[k][1] - pts[0][1]);
+      if (d > fd) { fd = d; far = k; }
+    }
+    const a = rdpOpen(pts, 0, far, tol, []);
+    const b = rdpOpen(pts, far, n - 1, tol, []);
+    const out = a.concat(b.slice(1));
+    if (out.length < 4) return pts.slice(0, 4).concat([pts[0]]);
+    return out;
+  }
+
+  function fitCircle(pts) {
+    const n = pts.length;
+    let sx = 0, sy = 0, sxx = 0, syy = 0, sxy = 0, sxz = 0, syz = 0, sz = 0;
+    for (const q of pts) {
+      const x = q[0], y = q[1], z = x * x + y * y;
+      sx += x; sy += y; sxx += x * x; syy += y * y; sxy += x * y;
+      sxz += x * z; syz += y * z; sz += z;
+    }
+    const A = [[sxx, sxy, sx], [sxy, syy, sy], [sx, sy, n]];
+    const B = [-sxz, -syz, -sz];
+    const det3 = (m) => m[0][0] * (m[1][1] * m[2][2] - m[1][2] * m[2][1])
+      - m[0][1] * (m[1][0] * m[2][2] - m[1][2] * m[2][0])
+      + m[0][2] * (m[1][0] * m[2][1] - m[1][1] * m[2][0]);
+    const D = det3(A);
+    if (Math.abs(D) < 1e-12) return null;
+    const rep = (col) => A.map((row, i) => row.map((v, j) => (j === col ? B[i] : v)));
+    const Dx = det3(rep(0)), Dy = det3(rep(1)), Dz = det3(rep(2));
+    const cx = -Dx / D / 2, cy = -Dy / D / 2;
+    const r = Math.sqrt(Math.max(0, cx * cx + cy * cy - Dz / D));
+    if (!isFinite(r)) return null;
+    return { cx, cy, r };
+  }
+  function chainDev(pts, cx, cy, r) {
+    let m = 0;
+    for (const q of pts) m = Math.max(m, Math.abs(Math.hypot(q[0] - cx, q[1] - cy) - r));
+    return m;
+  }
+  const normPi = (a) => { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; return a; };
+  function arcSweep(a, b, fit, mid) {
+    const a0 = Math.atan2(a[1] - fit.cy, a[0] - fit.cx);
+    const b0 = Math.atan2(b[1] - fit.cy, b[0] - fit.cx);
+    const m0 = Math.atan2(mid[1] - fit.cy, mid[0] - fit.cx);
+    let d = normPi(b0 - a0); if (d < 0) d += 2 * Math.PI;
+    let dm = normPi(m0 - a0); if (dm < 0) dm += 2 * Math.PI;
+    return dm <= d ? d : d - 2 * Math.PI;
+  }
+  // deviation of a candidate arc from the polyline it replaces (sampled on the arc,
+  // distance to the nearest run segment) — vertex-only checks pass squares as circles
+  function arcDevToChain(a, b, bl, run) {
+    const inf = bulgeCenter(a, b, bl);
+    if (!inf) return Infinity;
+    const n = run.length - 1;
+    const N = Math.max(10, Math.min(240, n * 3));
+    let worst = 0;
+    for (let t = 0; t <= N; t++) {
+      const th = inf.th * (t / N);
+      const dx = a[0] - inf.cx, dy = a[1] - inf.cy;
+      const px = inf.cx + dx * Math.cos(th) - dy * Math.sin(th);
+      const py = inf.cy + dx * Math.sin(th) + dy * Math.cos(th);
+      let best = Infinity;
+      for (let k = 0; k < n; k++) {
+        const d = ptSeg(px, py, run[k][0], run[k][1], run[k + 1][0], run[k + 1][1]);
+        if (d < best) best = d;
+        if (best === 0) break;
+      }
+      if (best > worst) worst = best;
+      if (worst > 8) break;
+    }
+    return worst;
+  }
+  function fitSegRec(pts, i, j, tol, depth) {
+    const run = pts.slice(i, j + 1);
+    if (run.length <= 2) return [{ i, j, arc: false, dev: 0 }];
+    let ld = 0;
+    for (let k = i + 1; k < j; k++) ld = Math.max(ld, ptSeg(pts[k][0], pts[k][1], pts[i][0], pts[i][1], pts[j][0], pts[j][1]));
+    if (ld <= tol) return [{ i, j, arc: false, dev: ld }];
+    const f = fitCircle(run);
+    if (f && isFinite(f.r) && f.r > 0.5 && f.r < 200000) {
+      const dv = chainDev(run, f.cx, f.cy, f.r);
+      if (dv <= tol) {
+        const th = arcSweep(run[0], run[run.length - 1], f, run[Math.floor(run.length / 2)]);
+        if (Math.abs(th) <= Math.PI * 1.8) {
+          const bl = Math.tan(th / 4);
+          const ad = arcDevToChain(run[0], run[run.length - 1], bl, run);
+          if (ad <= tol) return [{ i, j, arc: true, bulge: bl, r: f.r, dev: Math.max(dv, ad) }];
+        }
+      }
+    }
+    if (depth > 18) return [{ i, j, arc: false, dev: ld }];
+    let md = -1, mk = -1;
+    for (let k = i + 1; k < j; k++) {
+      const d = ptSeg(pts[k][0], pts[k][1], pts[i][0], pts[i][1], pts[j][0], pts[j][1]);
+      if (d > md) { md = d; mk = k; }
+    }
+    if (mk < 0) return [{ i, j, arc: false, dev: ld }];
+    return fitSegRec(pts, i, mk, tol, depth + 1).concat(fitSegRec(pts, mk, j, tol, depth + 1));
+  }
+  // pts: closed loop (first == last). returns {pts, bulges, arcs, dev}
+  function fitArcs(pts, tol) {
+    const T = Math.max(1e-4, tol);
+    const segs = fitSegRec(pts, 0, pts.length - 1, T, 0);
+    let worst = 0, arcs = 0;
+    const outPts = [pts[0]], outBul = [0];
+    for (const s of segs) {
+      worst = Math.max(worst, s.dev || 0);
+      if (s.arc) arcs++;
+      outBul[outBul.length - 1] = s.arc ? s.bulge : 0;
+      outPts.push(pts[s.j]);
+      outBul.push(0);
+    }
+    return { pts: outPts, bulges: outBul, arcs, dev: worst };
+  }
+
+  function bulgeCenter(a, b, bl) {
+    if (!bl) return null;
+    const dx = b[0] - a[0], dy = b[1] - a[1];
+    const ch = Math.hypot(dx, dy);
+    if (ch < 1e-9) return null;
+    const th = 4 * Math.atan(bl);
+    const r = Math.abs(ch / (2 * Math.sin(th / 2)));
+    const h = Math.sqrt(Math.max(0, r * r - (ch / 2) * (ch / 2)));
+    const mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2;
+    const ux = -dy / ch, uy = dx / ch;
+    const sgn = bl > 0 ? 1 : -1;
+    return { cx: mx + ux * h * sgn, cy: my + uy * h * sgn, r, th };
+  }
+
+  function nesting(loops) {
+    // loops: [{pts, bbox, area}] -> set depth
+    const inside = (pt, lp) => {
+      const b = lp.bbox;
+      if (pt[0] < b.x0 || pt[0] > b.x1 || pt[1] < b.y0 || pt[1] > b.y1) return false;
+      const p = lp.pts; let c = false;
+      for (let i = 0, j = p.length - 2; i < p.length - 1; j = i++) {
+        const xi = p[i][0], yi = p[i][1], xj = p[j][0], yj = p[j][1];
+        if (((yi > pt[1]) !== (yj > pt[1])) && (pt[0] < ((xj - xi) * (pt[1] - yi)) / (yj - yi) + xi)) c = !c;
+      }
+      return c;
+    };
+    for (let i = 0; i < loops.length; i++) {
+      let d = 0;
+      const pt = loops[i].pts[0];
+      for (let j = 0; j < loops.length; j++) {
+        if (i === j) continue;
+        if (Math.abs(loops[j].area) <= Math.abs(loops[i].area)) continue;
+        if (inside(pt, loops[j])) d++;
+      }
+      loops[i].depth = d;
+    }
+    return loops;
+  }
+
+  function otsu(gray) {
+    const h = new Float64Array(256);
+    for (let i = 0; i < gray.length; i++) h[gray[i] | 0]++;
+    const total = gray.length;
+    let sum = 0;
+    for (let i = 0; i < 256; i++) sum += i * h[i];
+    let sumB = 0, wB = 0, best = 0, thr = 128;
+    for (let t = 0; t < 256; t++) {
+      wB += h[t];
+      if (!wB) continue;
+      const wF = total - wB;
+      if (!wF) break;
+      sumB += t * h[t];
+      const mB = sumB / wB, mF = (sum - sumB) / wF;
+      const between = wB * wF * (mB - mF) * (mB - mF);
+      if (between > best) { best = between; thr = t; }
+    }
+    return thr;
+  }
+
+  return { traceContours, areaOf, simplify, fitArcs, fitCircle, chainDev, arcSweep, ptSeg, bulgeCenter, nesting, arcDevToChain, otsu };
+})();
+if (typeof module !== 'undefined' && module.exports) module.exports = TC;
+
+/* رسم — من صورة: الواجهة والتتبّع */
+(function () {
+  'use strict';
+  const $ = (s) => document.querySelector(s);
+  const $$ = (s) => Array.prototype.slice.call(document.querySelectorAll(s));
+  const AR = '٠١٢٣٤٥٦٧٨٩';
+  const arNum = (v) => String(v).replace(/[0-9]/g, (d) => AR[+d]);
+  function fmt(v, d) {
+    if (v == null || !isFinite(v)) return '—';
+    let s = Number(v).toFixed(d == null ? 2 : d);
+    if (s.indexOf('.') >= 0) s = s.replace(/0+$/, '').replace(/\.$/, '');
+    return arNum(s);
+  }
+  let toastT = 0;
+  function toast(m, ms) {
+    const t = $('#toast'); t.textContent = m; t.classList.add('on');
+    clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), ms || 2800);
+  }
+
+  const S = {
+    img: null, srcW: 0, srcH: 0, W: 0, H: 0,
+    gray: null, grayB: null, mask: null, maskCv: null, imgCv: null,
+    thr: 128, con: 1, inv: false, den: false, showMask: true,
+    raw: [], loops: [], sel: -1,
+    mmPerPx: 0, calMode: false, calDrag: null, pendMM: 0, pendLen: 0,
+    smooth: true, cam: { x: 0, y: 0, z: 1 }, dpr: 1,
+    drag: null, pinch: null, pointers: new Map()
+  };
+  const canvas = $('#cv'), ctx = canvas.getContext('2d');
+
+  /* ---------- قياسات الشاشة ---------- */
+  function resize() {
+    const r = canvas.getBoundingClientRect();
+    S.dpr = Math.min(3, window.devicePixelRatio || 1);
+    canvas.width = Math.max(1, Math.round(r.width * S.dpr));
+    canvas.height = Math.max(1, Math.round(r.height * S.dpr));
+    redraw();
+  }
+  window.addEventListener('resize', resize);
+
+  /* ---------- الصورة ---------- */
+  async function loadFile(f) {
+    if (!f) return;
+    let bmp;
+    try { bmp = await createImageBitmap(f); }
+    catch (e) {
+      bmp = await new Promise((res, rej) => {
+        const im = new Image();
+        im.onload = () => res(im); im.onerror = () => rej(new Error('bad image'));
+        im.src = URL.createObjectURL(f);
+      });
+    }
+    S.srcW = bmp.width; S.srcH = bmp.height;
+    const MAX = 1400;
+    const k = Math.min(1, MAX / Math.max(S.srcW, S.srcH));
+    S.W = Math.max(2, Math.round(S.srcW * k));
+    S.H = Math.max(2, Math.round(S.srcH * k));
+    const c = document.createElement('canvas'); c.width = S.W; c.height = S.H;
+    const cx = c.getContext('2d', { willReadFrequently: true });
+    cx.fillStyle = '#ffffff'; cx.fillRect(0, 0, S.W, S.H);
+    cx.drawImage(bmp, 0, 0, S.W, S.H);
+    const d = cx.getImageData(0, 0, S.W, S.H).data;
+    const g = new Uint8ClampedArray(S.W * S.H);
+    for (let i = 0, p = 0; i < d.length; i += 4, p++) g[p] = d[i] * 0.299 + d[i + 1] * 0.587 + d[i + 2] * 0.114;
+    S.gray = g; S.grayB = null; S.img = bmp;
+    S.maskCv = document.createElement('canvas'); S.maskCv.width = S.W; S.maskCv.height = S.H;
+    S.imgCv = c;
+    S.raw = []; S.loops = []; S.sel = -1;
+    $('#hint').style.display = 'none';
+    const ratio = S.W === S.srcW ? 'بالمقاس الأصلي' : 'مصغّرة إلى ' + fmt(S.W, 0) + '×' + fmt(S.H, 0);
+    $('#imgInfo').textContent = 'الصورة ' + fmt(S.srcW, 0) + '×' + fmt(S.srcH, 0) + ' بكسل، تُعالج ' + ratio + '.';
+    fitView();
+    recompute();
+    setTab(2);
+  }
+
+  function fitView() {
+    const r = canvas.getBoundingClientRect();
+    const z = Math.min(r.width / S.W, r.height / S.H) * 0.92;
+    S.cam.z = z || 1;
+    S.cam.x = (r.width - S.W * S.cam.z) / 2;
+    S.cam.y = (r.height - S.H * S.cam.z) / 2;
+  }
+
+  /* ---------- القناع والتتبّع ---------- */
+  function denoise() {
+    if (!S.den) { S.grayB = null; return; }
+    const W = S.W, H = S.H, s = S.gray, o = new Uint8ClampedArray(W * H);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      let sum = 0, n = 0;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+        const xx = x + dx, yy = y + dy;
+        if (xx < 0 || yy < 0 || xx >= W || yy >= H) continue;
+        sum += s[yy * W + xx]; n++;
+      }
+      o[y * W + x] = sum / n;
+    }
+    S.grayB = o;
+  }
+
+  function buildMask() {
+    const g = S.grayB || S.gray, W = S.W, H = S.H, m = new Uint8Array(W * H);
+    const c = S.con, t = S.thr, inv = S.inv;
+    for (let p = 0; p < g.length; p++) {
+      let v = (g[p] - 128) * c + 128;
+      if (v < 0) v = 0; else if (v > 255) v = 255;
+      m[p] = (inv ? v >= t : v < t) ? 1 : 0;
+    }
+    return m;
+  }
+
+  function paintMask() {
+    if (!S.maskCv) return;
+    const W = S.W, H = S.H, m = S.mask;
+    const cx = S.maskCv.getContext('2d');
+    const id = cx.createImageData(W, H), d = id.data;
+    for (let p = 0, i = 0; p < m.length; p++, i += 4) {
+      if (m[p]) { d[i] = 255; d[i + 1] = 181; d[i + 2] = 69; d[i + 3] = 255; }
+      else { d[i + 3] = 0; }
+    }
+    cx.putImageData(id, 0, 0);
+  }
+
+  function tolPx() {
+    const mm = 0.15;
+    return Math.max(1.0, S.mmPerPx > 0 ? mm / S.mmPerPx : 1.0);
+  }
+  function arcTolPx() {
+    return Math.max(0.75, S.mmPerPx > 0 ? 0.1 / S.mmPerPx : 0.75);
+  }
+
+  function derive() {
+    const ts = tolPx(), ta = arcTolPx();
+    const out = [];
+    for (let i = 0; i < S.raw.length; i++) {
+      const r = S.raw[i];
+      const sp = TC.simplify(r.pts, ts);
+      const fit = S.smooth ? TC.fitArcs(sp, ta) : { pts: sp, bulges: sp.map(() => 0), arcs: 0, dev: 0 };
+      let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+      for (const q of fit.pts) { if (q[0] < x0) x0 = q[0]; if (q[0] > x1) x1 = q[0]; if (q[1] < y0) y0 = q[1]; if (q[1] > y1) y1 = q[1]; }
+      out.push({
+        pts: fit.pts, bulges: fit.bulges, arcs: fit.arcs, dev: fit.dev,
+        area: Math.abs(TC.areaOf(fit.pts)), bbox: { x0, y0, x1, y1 },
+        keep: r.keep !== false, layer: r.layer || 'CUT'
+      });
+    }
+    TC.nesting(out);
+    S.loops = out;
+  }
+
+  let recT = 0;
+  function recompute(now) {
+    if (!S.gray) return;
+    clearTimeout(recT);
+    const run = () => {
+      S.mask = buildMask();
+      paintMask();
+      S.raw = TC.traceContours(S.mask, S.W, S.H).map((pts) => ({ pts }));
+      derive();
+      S.sel = -1;
+      updateStats();
+      redraw();
+    };
+    if (now) run(); else recT = setTimeout(run, 110);
+  }
+
+  /* ---------- الرسم ---------- */
+  function loopPath(c, l) {
+    const p = l.pts, b = l.bulges || [];
+    c.moveTo(p[0][0], p[0][1]);
+    for (let i = 1; i < p.length; i++) {
+      const a = p[i - 1], q = p[i], bl = b[i - 1] || 0;
+      if (!bl) { c.lineTo(q[0], q[1]); continue; }
+      const inf = TC.bulgeCenter(a, q, bl);
+      if (!inf) { c.lineTo(q[0], q[1]); continue; }
+      const N = 12;
+      for (let k = 1; k <= N; k++) {
+        const th = inf.th * (k / N);
+        const dx = a[0] - inf.cx, dy = a[1] - inf.cy;
+        c.lineTo(inf.cx + dx * Math.cos(th) - dy * Math.sin(th), inf.cy + dx * Math.sin(th) + dy * Math.cos(th));
+      }
+    }
+  }
+
+  function redraw() {
+    const r = canvas.getBoundingClientRect();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = '#0f1115'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+    if (!S.gray) return;
+    const z = S.cam.z * S.dpr;
+    ctx.setTransform(z, 0, 0, z, S.cam.x * S.dpr, S.cam.y * S.dpr);
+    ctx.imageSmoothingEnabled = true;
+    if (S.imgCv) ctx.drawImage(S.imgCv, 0, 0);
+    if (S.showMask && S.maskCv) { ctx.globalAlpha = 0.38; ctx.drawImage(S.maskCv, 0, 0); ctx.globalAlpha = 1; }
+    const px = 1 / (S.cam.z);  // 1 CSS px in world units
+    for (let i = 0; i < S.loops.length; i++) {
+      const l = S.loops[i];
+      if (!l.keep) continue;
+      const sel = i === S.sel;
+      ctx.beginPath(); loopPath(ctx, l);
+      ctx.lineJoin = 'round';
+      ctx.strokeStyle = sel ? '#ffffff' : (l.depth % 2 ? '#4aa3d0' : '#ffb545');
+      ctx.lineWidth = (sel ? 2.4 : 1.3) * px;
+      ctx.stroke();
+    }
+    if (S.calDrag) {
+      ctx.beginPath();
+      ctx.moveTo(S.calDrag.a[0], S.calDrag.a[1]);
+      ctx.lineTo(S.calDrag.b[0], S.calDrag.b[1]);
+      ctx.strokeStyle = '#3fb98a'; ctx.lineWidth = 2.2 * px; ctx.setLineDash([6 * px, 4 * px]); ctx.stroke(); ctx.setLineDash([]);
+    }
+  }
+
+  /* ---------- إحصاء ---------- */
+  function keptLoops() { return S.loops.filter((l) => l.keep); }
+  function mmArea(l) { return S.mmPerPx > 0 ? l.area * S.mmPerPx * S.mmPerPx : null; }
+  function bboxMM(loops) {
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (const l of loops) for (const q of l.pts) {
+      if (q[0] < x0) x0 = q[0]; if (q[0] > x1) x1 = q[0];
+      if (q[1] < y0) y0 = q[1]; if (q[1] > y1) y1 = q[1];
+    }
+    return { x0, y0, x1, y1, w: (x1 - x0) * S.mmPerPx, h: (y1 - y0) * S.mmPerPx };
+  }
+  function updateStats() {
+    const k = keptLoops();
+    const holes = k.filter((l) => l.depth % 2 === 1).length;
+    $('#stPaths').textContent = fmt(k.length - holes, 0);
+    $('#stHoles').textContent = fmt(holes, 0);
+    $('#stScale').textContent = S.mmPerPx > 0 ? fmt(S.mmPerPx, 4) + ' مم/بكسل' : 'بلا معايرة';
+    let sz = '—';
+    if (S.mmPerPx > 0 && k.length) { const b = bboxMM(k); sz = fmt(b.w, 1) + ' × ' + fmt(b.h, 1) + ' مم'; }
+    $('#stSize').textContent = sz;
+    $('#calNow').textContent = S.mmPerPx > 0 ? fmt(S.mmPerPx, 4) + ' مم/بكسل' : 'بلا معايرة';
+    $('#calSize').textContent = sz;
+    $('#revCount').textContent = fmt(k.length, 0);
+    $('#expNote').style.display = S.mmPerPx > 0 ? 'none' : 'block';
+    ['#bOpen', '#bSVG', '#bDXF'].forEach((s) => { $(s).disabled = !(S.mmPerPx > 0 && k.length); });
+    if (S.sel >= 0 && S.loops[S.sel]) {
+      const l = S.loops[S.sel];
+      const a = mmArea(l);
+      $('#selInfo').textContent = (l.depth % 2 ? 'ثقب' : 'حد خارجي') + ' — ' + (a != null ? fmt(a, 2) + ' مم²' : fmt(l.area, 0) + ' بكسل²') + ' — ' + l.layer;
+    } else $('#selInfo').textContent = 'لا شيء';
+  }
+
+  /* ---------- لمس اللوحة ---------- */
+  function stagePt(e) {
+    const r = canvas.getBoundingClientRect();
+    return [e.clientX - r.left, e.clientY - r.top];
+  }
+  function toWorld(px, py) { return [(px - S.cam.x) / S.cam.z, (py - S.cam.y) / S.cam.z]; }
+
+  canvas.addEventListener('pointerdown', (e) => {
+    if (!S.gray) return;
+    const [px, py] = stagePt(e);
+    S.pointers.set(e.pointerId, { x: px, y: py });
+    try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+    if (S.pointers.size === 2) {
+      const p = Array.from(S.pointers.values());
+      S.pinch = { d0: Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y), z0: S.cam.z, mid: [(p[0].x + p[1].x) / 2, (p[0].y + p[1].y) / 2], cam0: { x: S.cam.x, y: S.cam.y } };
+      S.drag = null;
+      return;
+    }
+    const w = toWorld(px, py);
+    if (S.calMode) { S.calDrag = { a: w, b: w }; redraw(); return; }
+    S.drag = { start: [px, py], cam0: { x: S.cam.x, y: S.cam.y }, moved: false, w0: w };
+  });
+
+  canvas.addEventListener('pointermove', (e) => {
+    if (!S.pointers.has(e.pointerId)) return;
+    const [px, py] = stagePt(e);
+    S.pointers.set(e.pointerId, { x: px, y: py });
+    if (S.pinch && S.pointers.size >= 2) {
+      const p = Array.from(S.pointers.values());
+      const d = Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y);
+      const k = S.pinch.d0 ? d / S.pinch.d0 : 1;
+      const z1 = Math.max(0.02, Math.min(60, S.pinch.z0 * k));
+      const wx = (S.pinch.mid[0] - S.pinch.cam0.x) / S.pinch.z0, wy = (S.pinch.mid[1] - S.pinch.cam0.y) / S.pinch.z0;
+      S.cam.z = z1; S.cam.x = S.pinch.mid[0] - wx * z1; S.cam.y = S.pinch.mid[1] - wy * z1;
+      redraw(); return;
+    }
+    if (S.calDrag) { S.calDrag.b = toWorld(px, py); redraw(); return; }
+    if (!S.drag) return;
+    const dx = px - S.drag.start[0], dy = py - S.drag.start[1];
+    if (Math.hypot(dx, dy) > 6) S.drag.moved = true;
+    S.cam.x = S.drag.cam0.x + dx; S.cam.y = S.drag.cam0.y + dy;
+    redraw();
+  });
+
+  function endPointer(e) {
+    S.pointers.delete(e.pointerId);
+    if (S.pointers.size < 2) S.pinch = null;
+    if (S.calDrag) {
+      const d = S.calDrag; S.calDrag = null;
+      const len = Math.hypot(d.b[0] - d.a[0], d.b[1] - d.a[1]);
+      if (len < 4) { toast('الخط قصير جداً — أعد الرسم'); redraw(); return; }
+      S.pendLen = len;
+      askMM(len);
+      redraw(); return;
+    }
+    if (S.drag && !S.drag.moved) {
+      const w = toWorld(S.drag.start[0], S.drag.start[1]);
+      pickAt(w[0], w[1]);
+    }
+    S.drag = null;
+  }
+  canvas.addEventListener('pointerup', endPointer);
+  canvas.addEventListener('pointercancel', endPointer);
+
+  function pickAt(x, y) {
+    let best = -1, bestA = Infinity;
+    for (let i = 0; i < S.loops.length; i++) {
+      const l = S.loops[i];
+      if (!l.keep) continue;
+      const b = l.bbox;
+      if (x < b.x0 - 2 || x > b.x1 + 2 || y < b.y0 - 2 || y > b.y1 + 2) continue;
+      if (!pointIn(l, x, y)) continue;
+      if (l.area < bestA) { bestA = l.area; best = i; }
+    }
+    S.sel = best;
+    updateStats(); redraw();
+    if (best < 0) toast('لم أجد مساراً هنا — المس على خط');
+  }
+  function pointIn(l, x, y) {
+    const p = l.pts; let c = false;
+    for (let i = 0, j = p.length - 2; i < p.length - 1; j = i++) {
+      const xi = p[i][0], yi = p[i][1], xj = p[j][0], yj = p[j][1];
+      if (((yi > y) !== (yj > y)) && (x < ((xj - xi) * (y - yi)) / (yj - yi) + xi)) c = !c;
+    }
+    return c;
+  }
+
+  /* ---------- نافذة المعايرة ---------- */
+  function askMM(len) {
+    S.calMode = false; $('#bRuler').classList.remove('on');
+    $('#mTitle').textContent = 'طول الخط الذي رسمته (مم)';
+    $('#mInput').value = '';
+    $('#modal').classList.add('on');
+    setTimeout(() => $('#mInput').focus(), 60);
+  }
+  $('#mCancel').onclick = () => { $('#modal').classList.remove('on'); redraw(); };
+  $('#mOk').onclick = () => {
+    const v = parseFloat($('#mInput').value);
+    if (!isFinite(v) || v <= 0) { toast('أدخل رقماً أكبر من صفر'); return; }
+    if (!S.pendLen) { $('#modal').classList.remove('on'); return; }
+    S.mmPerPx = v / S.pendLen;
+    $('#modal').classList.remove('on');
+    S.raw.forEach((r) => { if (r.layer == null) r.layer = 'CUT'; });
+    derive(); updateStats(); redraw();
+    toast('المقياس: ' + fmt(S.mmPerPx, 4) + ' مم لكل بكسل — أعد المعاينة على المسارات');
+  };
+
+  /* ---------- التبويبات ---------- */
+  function setTab(n) {
+    $$('#tabs button').forEach((b) => b.classList.toggle('on', b.getAttribute('data-tab') === String(n)));
+    $$('.sec').forEach((s) => s.classList.toggle('on', s.id === 's' + n));
+  }
+  $$('#tabs button').forEach((b) => { b.onclick = () => setTab(b.getAttribute('data-tab')); });
+
+  /* ---------- أدوات الواجهة ---------- */
+  $('#bHelp').onclick = () => $('#help').classList.add('on');
+  $('#bHelpClose').onclick = () => $('#help').classList.remove('on');
+  $('#bGallery').onclick = () => $('#fileIn').click();
+  $('#bCamera').onclick = () => $('#fileCam').click();
+  $('#fileIn').onchange = (e) => { loadFile(e.target.files[0]); e.target.value = ''; };
+  $('#fileCam').onchange = (e) => { loadFile(e.target.files[0]); e.target.value = ''; };
+
+  $('#rThr').oninput = (e) => { S.thr = +e.target.value; $('#vThr').textContent = fmt(S.thr, 0); recompute(); };
+  $('#rCon').oninput = (e) => { S.con = +e.target.value; $('#vCon').textContent = fmt(S.con, 2); recompute(); };
+  $('#cInv').onchange = (e) => { S.inv = e.target.checked; recompute(); };
+  $('#cDen').onchange = (e) => { S.den = e.target.checked; denoise(); recompute(true); };
+  $('#cMask').onchange = (e) => { S.showMask = e.target.checked; redraw(); };
+  $('#bAuto').onclick = () => {
+    if (!S.gray) { toast('اختر صورة أولاً'); return; }
+    const t = TC.otsu(S.grayB || S.gray);
+    S.thr = Math.max(1, Math.min(254, t + 1));
+    $('#rThr').value = S.thr; $('#vThr').textContent = fmt(S.thr, 0);
+    recompute(true);
+    toast('عتبة تلقائية: ' + fmt(S.thr, 0) + ' — عدّلها بيدك إن لم تكن نظيفة');
+  };
+
+  $('#bRuler').onclick = () => {
+    if (!S.gray) { toast('اختر صورة أولاً'); return; }
+    S.calMode = !S.calMode;
+    $('#bRuler').classList.toggle('on', S.calMode);
+    toast(S.calMode ? 'ارسم بإصبعك فوق الطول المعلوم في الصورة' : 'أُلغي الرسم', 3400);
+  };
+  $('#bApplyMMPP').onclick = () => {
+    const v = parseFloat($('#fMMPP').value);
+    if (!isFinite(v) || v <= 0) { toast('أدخل قيمة أكبر من صفر'); return; }
+    S.mmPerPx = v * (S.W / (S.srcW || S.W));
+    S.raw.forEach((r) => { if (r.layer == null) r.layer = 'CUT'; });
+    derive(); updateStats(); redraw();
+    toast('المقياس: ' + fmt(S.mmPerPx, 4) + ' مم لكل بكسل');
+  };
+
+  $('#bDel').onclick = () => {
+    if (S.sel < 0) { toast('المس مساراً أولاً'); return; }
+    S.raw[S.sel].keep = false;
+    S.sel = -1; derive(); updateStats(); redraw();
+    toast('حُذف المسار');
+  };
+  $('#bLayer').onclick = () => {
+    if (S.sel < 0) { toast('المس مساراً أولاً'); return; }
+    const r = S.raw[S.sel];
+    r.layer = (r.layer === 'ENGRAVE') ? 'CUT' : 'ENGRAVE';
+    derive(); updateStats(); redraw();
+    toast('الطبقة: ' + r.layer);
+  };
+  $('#bDropSmall').onclick = () => {
+    if (S.mmPerPx <= 0) { toast('عايِر أولاً — المساحة بالمليمتر تحتاج مقياساً'); return; }
+    const v = parseFloat($('#fMinArea').value);
+    if (!isFinite(v) || v <= 0) { toast('أدخل مساحة أصغر حد'); return; }
+    let n = 0;
+    S.loops.forEach((l, i) => {
+      const a = l.area * S.mmPerPx * S.mmPerPx;
+      if (a < v && l.keep) { S.raw[i].keep = false; n++; }
+    });
+    S.sel = -1; derive(); updateStats(); redraw();
+    toast('حُذف ' + fmt(n, 0) + ' مساراً أصغر من ' + fmt(v, 1) + ' مم²');
+  };
+  $('#bRestore').onclick = () => {
+    S.raw.forEach((r) => { r.keep = true; });
+    derive(); updateStats(); redraw();
+    toast('أُعيدت كل المسارات');
+  };
+
+  /* ---------- التصدير ---------- */
+  const r3 = (v) => (Math.round(v * 1000) / 1000).toFixed(3);
+  function buildSVG() {
+    const loops = keptLoops();
+    const b = bboxMM(loops), k = S.mmPerPx;
+    const W = Math.max(0.001, b.w), H = Math.max(0.001, b.h);
+    const g = { CUT: [], ENGRAVE: [] };
+    for (const l of loops) {
+      const p = l.pts, bl = l.bulges || [];
+      let d = 'M' + r3((p[0][0] - b.x0) * k) + ' ' + r3((p[0][1] - b.y0) * k);
+      for (let i = 1; i < p.length; i++) {
+        const a = p[i - 1], q = p[i], bb = bl[i - 1] || 0;
+        const bx = (q[0] - b.x0) * k, by = (q[1] - b.y0) * k;
+        if (!bb) { d += ' L' + r3(bx) + ' ' + r3(by); continue; }
+        const inf = TC.bulgeCenter(a, q, bb);
+        if (!inf) { d += ' L' + r3(bx) + ' ' + r3(by); continue; }
+        const R = inf.r * k;
+        const large = Math.abs(inf.th) > Math.PI ? 1 : 0;
+        const sweep = bb > 0 ? 1 : 0;
+        d += ' A' + r3(R) + ' ' + r3(R) + ' 0 ' + large + ' ' + sweep + ' ' + r3(bx) + ' ' + r3(by);
+      }
+      d += ' Z';
+      (g[l.layer] || g.CUT).push(d);
+    }
+    const grp = (name, arr) => arr.length
+      ? '<g id="' + name + '" data-layer="' + name + '" inkscape:groupmode="layer" inkscape:label="' + name + '">\n' +
+        arr.map((d) => '<path d="' + d + '"/>').join('\n') + '\n</g>\n'
+      : '';
+    return '<?xml version="1.0" encoding="UTF-8"?>\n' +
+      '<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" ' +
+      'width="' + W.toFixed(3) + 'mm" height="' + H.toFixed(3) + 'mm" viewBox="0 0 ' + W.toFixed(3) + ' ' + H.toFixed(3) + '">\n' +
+      '<g fill="none" stroke="#000000" stroke-width="0.1">\n' +
+      grp('CUT', g.CUT) + grp('ENGRAVE', g.ENGRAVE) +
+      '</g>\n</svg>\n';
+  }
+  function flattenLoop(l, chordMM) {
+    // returns {pts:[[x,y]...], closed:true} in image px with arcs sampled
+    const k = S.mmPerPx;
+    const out = [];
+    const p = l.pts, bl = l.bulges || [];
+    out.push(p[0]);
+    for (let i = 1; i < p.length; i++) {
+      const a = p[i - 1], q = p[i], bb = bl[i - 1] || 0;
+      if (!bb) { out.push(q); continue; }
+      const inf = TC.bulgeCenter(a, q, bb);
+      if (!inf) { out.push(q); continue; }
+      const R = inf.r * k;
+      const maxStep = R > chordMM ? 2 * Math.acos(Math.max(-1, Math.min(1, 1 - chordMM / R))) : Math.abs(inf.th);
+      const N = Math.max(2, Math.min(400, Math.ceil(Math.abs(inf.th) / Math.max(1e-4, maxStep))));
+      for (let j = 1; j <= N; j++) {
+        const th = inf.th * (j / N);
+        const dx = a[0] - inf.cx, dy = a[1] - inf.cy;
+        out.push([inf.cx + dx * Math.cos(th) - dy * Math.sin(th), inf.cy + dx * Math.sin(th) + dy * Math.cos(th)]);
+      }
+    }
+    return out;
+  }
+  function buildDXF(opts) {
+    const flat = !!(opts && opts.flatten);
+    const loops = keptLoops();
+    const b = bboxMM(loops), k = S.mmPerPx;
+    const H = b.h;
+    const L = [];
+    const w = (c, v) => { L.push(String(c), String(v)); };
+    w(0, 'SECTION'); w(2, 'HEADER');
+    w(9, '$ACADVER'); w(1, 'AC1015');
+    w(9, '$INSUNITS'); w(70, 4);
+    w(9, '$MEASUREMENT'); w(70, 1);
+    w(9, '$EXTMIN'); w(10, '0.0'); w(20, '0.0'); w(30, '0.0');
+    w(9, '$EXTMAX'); w(10, b.w.toFixed(4)); w(20, H.toFixed(4)); w(30, '0.0');
+    w(0, 'ENDSEC');
+    const names = ['0'];
+    for (const l of loops) if (names.indexOf(l.layer) < 0) names.push(l.layer);
+    w(0, 'SECTION'); w(2, 'TABLES');
+    w(0, 'TABLE'); w(2, 'LAYER'); w(70, names.length);
+    for (const n of names) { w(0, 'LAYER'); w(2, n); w(70, 0); w(62, 7); w(6, 'CONTINUOUS'); }
+    w(0, 'ENDTAB'); w(0, 'ENDSEC');
+    w(0, 'SECTION'); w(2, 'ENTITIES');
+    for (const l of loops) {
+      const pts = flat ? flattenLoop(l, 0.02) : l.pts;
+      const bul = flat ? null : (l.bulges || []);
+      if (pts.length < 3) continue;
+      w(0, 'LWPOLYLINE'); w(100, 'AcDbEntity'); w(8, l.layer); w(100, 'AcDbPolyline');
+      w(90, pts.length); w(70, 1); w(43, '0.0');
+      for (let i = 0; i < pts.length; i++) {
+        const q = pts[i];
+        w(10, ((q[0] - b.x0) * k).toFixed(4));
+        w(20, (H - (q[1] - b.y0) * k).toFixed(4));
+        const bb = bul && bul[i] ? bul[i] : 0;
+        if (bb) w(42, (-bb).toFixed(8));
+      }
+    }
+    w(0, 'ENDSEC'); w(0, 'EOF');
+    return L.join('\r\n') + '\r\n';
+  }
+  function stamp() {
+    const d = new Date();
+    const p = (n) => (n < 10 ? '0' + n : '' + n);
+    return d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + '-' + p(d.getHours()) + p(d.getMinutes());
+  }
+  function download(text, name, mime) {
+    const blob = new Blob([text], { type: mime });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    document.body.appendChild(a); a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+  }
+  function guard() {
+    if (S.mmPerPx <= 0) { toast('لا تصدير قبل المعايرة — اضبط المقياس من تبويب «معايرة»', 3600); return false; }
+    if (!keptLoops().length) { toast('لا مسارات للتصدير'); return false; }
+    return true;
+  }
+  $('#bSVG').onclick = () => { if (!guard()) return; download(buildSVG(), 'rasm-trace-' + stamp() + '.svg', 'image/svg+xml'); toast('نُزّل ملف SVG'); };
+  $('#bDXF').onclick = () => { if (!guard()) return; download(buildDXF({ flatten: false }), 'rasm-trace-' + stamp() + '.dxf', 'application/dxf'); toast('نُزّل ملف DXF'); };
+  $('#bOpen').onclick = async () => {
+    if (!guard()) return;
+    const dxf = buildDXF({ flatten: true });
+    try {
+      await navigator.clipboard.writeText(dxf);
+      toast('نُسخ الرسم — في «رسم»: «لصق» ثم «من الحافظة» ثم «تحميل»', 4200);
+      setTimeout(() => { location.href = './index.html'; }, 1200);
+    } catch (e) {
+      download(dxf, 'rasm-trace-' + stamp() + '.dxf', 'application/dxf');
+      toast('لم أستطع النسخ — نزّلت الملف، افتحه من «رسم» بزر «فتح»', 4200);
+      setTimeout(() => { location.href = './index.html'; }, 1600);
+    }
+  };
+
+  /* ---------- البداية ---------- */
+  resize();
+  setTab(1);
+  updateStats();
+  window.__S = S;  // للاختبار الآلي فقط
+  window.__buildSVG = buildSVG;
+  window.__buildDXF = buildDXF;
+  window.__loadFile = loadFile;
+})();
+
+</script>
+</body>
+</html>
