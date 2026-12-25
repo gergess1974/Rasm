@@ -174,6 +174,7 @@ body.offL #bRailL{left:0}
     <div id="railR" class="rail">
       <div class="railBody">
       <button id="bOpen"><span class="ico">📂</span><span>فتح</span></button>
+      <button id="bPen"><span class="ico">✎</span><span>قلم</span></button>
       <button id="bShape"><span class="ico">◻</span><span>شكل</span></button>
       <button id="bPaste"><span class="ico">📋</span><span>لصق</span></button>
       <button id="bFromImage" onclick="location.href='trace.html'"><span class="ico">🖼</span><span>من صورة</span></button>
@@ -219,6 +220,19 @@ body.offL #bRailL{left:0}
   </div>
 </div>
 
+<div id="penSheet" class="sheet">
+  <div class="sheetBox">
+    <h3>الخط الذي رسمته</h3>
+    <div style="font-size:13px;color:var(--dim);line-height:1.8">اختر ما تريده لهذا الخط: مستقيم بين أول نقطة وآخرها، أو منحنى منتظم بسقف انحراف ٠٫١ مم.</div>
+    <div class="sheetBtns" style="flex-wrap:wrap">
+      <button id="penLine" class="primary">مستقيم</button>
+      <button id="penCurve">منحنى</button>
+      <button id="penKeep">اتركه حراً</button>
+      <button id="penClosed">أغلق المسار</button>
+    </div>
+  </div>
+</div>
+
 <div id="shapeSheet" class="sheet">
   <div class="sheetBox">
     <h3>شكل جديد</h3>
@@ -249,7 +263,8 @@ const state = {
   history: [], hi: -1, cam: { x: 0, y: 0, z: 2 },
   fileName: '', fileNote: '', nextId: 1, rev: 0,
   docs: [], docSeq: 0, lock: null, tab: null, tabAdd: false,
-  edge: null, snapOn: true, snapTol: 2, snapInfo: null, hideMarks: false, chain: null
+  edge: null, snapOn: true, snapTol: 2, snapInfo: null, hideMarks: false, chain: null,
+  pen: false, penPts: null, penLast: null
 };
 
 /* ---------- مصفوفات ---------- */
@@ -586,7 +601,7 @@ function fitCircle(pts) {
   if (Math.abs(D) < 1e-12) return null;
   const rep = (col) => A.map((row, i) => row.map((v, j) => (j === col ? B[i] : v)));
   const Dx = det3(rep(0)), Dy = det3(rep(1)), Dz = det3(rep(2));
-  const cx = Dx / D / 2, cy = Dy / D / 2;
+  const cx = -Dx / D / 2, cy = -Dy / D / 2;
   const r2 = Math.sqrt(Math.max(0, cx * cx + cy * cy - Dz / D));
   return { cx, cy, r: r2 };
 }
@@ -1098,7 +1113,7 @@ let g = null;
 function stagePos(e) { const r = stage.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
 
 stage.addEventListener('pointerdown', (e) => {
-  if (!state.pieces.length) return;
+  if (!state.pieces.length && !state.shapeTool && !state.pen) return;
   const [px, py] = stagePos(e);
   ptrs.set(e.pointerId, { x: px, y: py });
   try { stage.setPointerCapture(e.pointerId); } catch (err) {}
@@ -1112,6 +1127,7 @@ stage.addEventListener('pointerdown', (e) => {
   if (ptrs.size > 2) return;
 
   const w = screenToWorld(px, py);
+  if (state.pen) { penBegin(w); g = { type: 'pen' }; return; }
   if (state.shapeTool) { placeShape(state.shapeTool, w[0], w[1]); return; }
   const hit = hitTest(w[0], w[1]);
   if (hit && state.hideMarks) { state.hideMarks = false; refreshJoint(true); }
@@ -1225,6 +1241,7 @@ stage.addEventListener('pointermove', (e) => {
     return;
   }
   const w = screenToWorld(px, py);
+  if (g.type === 'pen') { penAdd(w); return; }
   if (g.type === 'move') {
     if (Math.hypot(w[0] - g.startW[0], w[1] - g.startW[1]) * state.cam.z > 4) g.dragged = true;
     applyMove(g.startW, w);
@@ -1262,6 +1279,7 @@ function endPointer(e) {
   ptrs.delete(e.pointerId);
   if (ptrs.size === 0 && g) {
     if (g.type === 'notchDraw') createNotchFromDraw(g);
+    if (g.type === 'pen') penFinish();
     if (g.type === 'edgeDrag') refreshCtx();
     if (g.type === 'move') {
       if (!g.dragged && g.hitId && state.sel.length > 1) {
@@ -2392,7 +2410,11 @@ function fitSegRec(pts, i, j, tol, depth) {
     const dv = chainDev(run, f.cx, f.cy, f.r);
     if (dv <= tol) {
       const th = arcSweep(run[0], run[run.length - 1], f, run[Math.floor(run.length / 2)]);
-      if (Math.abs(th) <= Math.PI * 1.8) return [{ i, j, arc: true, bulge: Math.tan(th / 4), r: f.r, dev: dv }];
+      if (Math.abs(th) <= Math.PI * 1.8) {
+        const bl = Math.tan(th / 4);
+        const ad = arcDevToRun(run[0], run[run.length - 1], bl, run);
+        if (ad <= tol) return [{ i, j, arc: true, bulge: bl, r: f.r, dev: Math.max(dv, ad) }];
+      }
     }
   }
   if (depth > 16) return [{ i, j, arc: false, dev: ld }];
@@ -2430,6 +2452,178 @@ function smoothChain(tol) {
   refreshEl(p); refreshCtx(); refreshJoint(true);
   state.lastSmooth = { from: c.count, to: outPts.length - 1, dev: worst, tol: T, arcs };
   toast('تنعيم: ' + ar(c.count) + ' نقطة ← ' + ar(outPts.length - 1) + ' مقطعاً (' + ar(arcs) + ' قوساً)، أقصى انحراف ' + ar(worst.toFixed(3)) + ' مم');
+}
+
+/* ---------- القلم الحر ---------- */
+function penBegin(w) {
+  state.penPts = [[w[0], w[1]]];
+  const el = document.createElementNS(SVGNS, 'path');
+  el.setAttribute('id', 'penpre');
+  el.setAttribute('fill', 'none');
+  el.setAttribute('stroke', '#ffb545');
+  el.setAttribute('stroke-width', '2.4');
+  el.setAttribute('vector-effect', 'non-scaling-stroke');
+  el.setAttribute('stroke-linecap', 'round');
+  el.setAttribute('stroke-linejoin', 'round');
+  el.setAttribute('d', 'M' + w[0].toFixed(2) + ' ' + w[1].toFixed(2));
+  world.appendChild(el);
+}
+function penAdd(w) {
+  const pts = state.penPts;
+  if (!pts) return;
+  const last = pts[pts.length - 1];
+  if (Math.hypot(w[0] - last[0], w[1] - last[1]) < 1.2 / state.cam.z) return;
+  pts.push([w[0], w[1]]);
+  const el = $('#penpre');
+  if (el) el.setAttribute('d', pts.map((q, i) => (i ? 'L' : 'M') + q[0].toFixed(2) + ' ' + q[1].toFixed(2)).join(' '));
+}
+function penFinish() {
+  const el = $('#penpre');
+  if (el) el.remove();
+  const pts = state.penPts || [];
+  state.penPts = null;
+  state.pen = false;
+  $('#bPen').classList.remove('on');
+  if (pts.length < 3) { toast('الخط قصير — اضغط «قلم» وأعد الرسم'); renderAll(); return; }
+  let td = targetDoc();
+  if (!td) { td = { id: 'd' + (++state.docSeq), name: 'رسم', fb: null }; state.docs.push(td); }
+  snap();
+  const p = makePiece([{ closed: false, pts: pts.map((q) => [q[0], q[1]]) }], 'قلم', td.id);
+  state.pieces.push(p);
+  state.sel = [p.id];
+  state.notch = null;
+  state.penLast = p.id;
+  renderAll(); refreshCtx(); refreshUndoBtns();
+  $('#penSheet').classList.add('on');
+  toast('رسمت ' + ar(String(pts.length)) + ' نقطة — اختر: مستقيم أو منحنى', 4200);
+}
+function penTarget() { return byId(state.penLast); }
+function penToLine() {
+  const p = penTarget();
+  if (!p) { toast('لا يوجد خط'); return; }
+  const s = p.baseSubs[0];
+  if (!s || s.pts.length < 2) return;
+  const a = s.pts[0], b = s.pts[s.pts.length - 1];
+  snap();
+  p.baseSubs = [{ closed: false, pts: [[a[0], a[1]], [b[0], b[1]]] }];
+  p.lbb = localBBox(p.baseSubs); syncM(p);
+  refreshEl(p); refreshCtx(); refreshJoint(true);
+  $('#penSheet').classList.remove('on');
+  toast('صار خطاً مستقيماً — طوله ' + ar(fmt(Math.hypot(b[0] - a[0], b[1] - a[1]))) + ' مم');
+}
+function penToCurve() {
+  const p = penTarget();
+  if (!p) { toast('لا يوجد خط'); return; }
+  const s = p.baseSubs[0];
+  if (!s || s.pts.length < 3) return;
+  const fit = fitOpenPath(s.pts, 0.1);
+  if (!fit || fit.pts.length < 2) { toast('تعذّر حساب منحنى لهذا الخط'); return; }
+  snap();
+  p.baseSubs = [{ closed: false, pts: fit.pts, bulges: fit.bulges }];
+  p.lbb = localBBox(p.baseSubs); syncM(p);
+  refreshEl(p); refreshCtx(); refreshJoint(true);
+  $('#penSheet').classList.remove('on');
+  state.lastSmooth = { from: s.pts.length, to: fit.pts.length, dev: fit.dev, tol: 0.1, arcs: fit.arcs };
+  toast('صار منحنى: ' + ar(String(s.pts.length)) + ' نقطة ← ' + ar(String(fit.pts.length)) + ' مقطعاً (' + ar(String(fit.arcs)) + ' قوساً)، أقصى انحراف ' + ar(fit.dev.toFixed(3)) + ' مم', 5200);
+}
+function penKeep() { $('#penSheet').classList.remove('on'); }
+function penClosed() {
+  const p = penTarget();
+  if (!p) { toast('لا يوجد خط'); return; }
+  const s = p.baseSubs[0];
+  if (!s || s.pts.length < 3) return;
+  snap();
+  s.closed = true;
+  p.baseSubs = [s];
+  p.lbb = localBBox(p.baseSubs); syncM(p);
+  refreshEl(p); refreshCtx(); refreshJoint(true);
+  $('#penSheet').classList.remove('on');
+  const b = pieceBBox(p);
+  toast('أُغلق المسار — ' + ar(fmt(bw(b))) + ' × ' + ar(fmt(bh(b))) + ' مم');
+}
+/* تبسيط + تركيب أقواس لمسار مفتوح (سقف الانحراف بالمليمتر) */
+function rdpOpen(pts, tol) {
+  const n = pts.length;
+  if (n < 3) return pts.slice();
+  const keep = new Uint8Array(n);
+  keep[0] = 1; keep[n - 1] = 1;
+  const stack = [[0, n - 1]];
+  while (stack.length) {
+    const [i, j] = stack.pop();
+    if (j - i < 2) continue;
+    let md = -1, mk = -1;
+    for (let k = i + 1; k < j; k++) {
+      const d = ptSegDist(pts[k][0], pts[k][1], pts[i][0], pts[i][1], pts[j][0], pts[j][1])[2];
+      if (d > md) { md = d; mk = k; }
+    }
+    if (md > tol && mk > 0) { keep[mk] = 1; stack.push([i, mk], [mk, j]); }
+  }
+  const out = [];
+  for (let k = 0; k < n; k++) if (keep[k]) out.push(pts[k]);
+  return out;
+}
+function arcDevToRun(a, b, bl, run) {
+  const inf = bulgeCenter(a, b, bl);
+  if (!inf) return Infinity;
+  const N = Math.max(12, Math.min(200, run.length * 2));
+  let worst = 0;
+  for (let t = 0; t <= N; t++) {
+    const th = inf.th * (t / N);
+    const dx = a[0] - inf.cx, dy = a[1] - inf.cy;
+    const px = inf.cx + dx * Math.cos(th) - dy * Math.sin(th);
+    const py = inf.cy + dx * Math.sin(th) + dy * Math.cos(th);
+    let best = Infinity;
+    for (let k = 0; k < run.length - 1; k++) {
+      const d = ptSegDist(px, py, run[k][0], run[k][1], run[k + 1][0], run[k + 1][1])[2];
+      if (d < best) best = d;
+    }
+    if (best > worst) worst = best;
+    if (worst > 8) break;
+  }
+  return worst;
+}
+function fitOpenSegs(pts, i, j, tol, depth) {
+  const run = pts.slice(i, j + 1);
+  if (run.length <= 2) return [{ i, j, arc: false, dev: 0 }];
+  let ld = 0;
+  for (let k = i + 1; k < j; k++) ld = Math.max(ld, ptSegDist(pts[k][0], pts[k][1], pts[i][0], pts[i][1], pts[j][0], pts[j][1])[2]);
+  if (ld <= tol) return [{ i, j, arc: false, dev: ld }];
+  const f = fitCircle(run);
+  if (f && isFinite(f.r) && f.r > 0.5 && f.r < 20000) {
+    const dv = chainDev(run, f.cx, f.cy, f.r);
+    if (dv <= tol) {
+      const th = arcSweep(run[0], run[run.length - 1], f, run[Math.floor(run.length / 2)]);
+      if (Math.abs(th) <= Math.PI * 1.8) {
+        const bl = Math.tan(th / 4);
+        const ad = arcDevToRun(run[0], run[run.length - 1], bl, run);
+        if (ad <= tol) return [{ i, j, arc: true, bulge: bl, r: f.r, dev: Math.max(dv, ad) }];
+      }
+    }
+  }
+  if (depth > 18) return [{ i, j, arc: false, dev: ld }];
+  let md = -1, mk = -1;
+  for (let k = i + 1; k < j; k++) {
+    const d = ptSegDist(pts[k][0], pts[k][1], pts[i][0], pts[i][1], pts[j][0], pts[j][1])[2];
+    if (d > md) { md = d; mk = k; }
+  }
+  if (mk < 0) return [{ i, j, arc: false, dev: ld }];
+  return fitOpenSegs(pts, i, mk, tol, depth + 1).concat(fitOpenSegs(pts, mk, j, tol, depth + 1));
+}
+function fitOpenPath(pts, tol) {
+  const T = Math.max(0.01, tol || 0.1);
+  const simp = rdpOpen(pts, T);
+  if (simp.length < 2) return null;
+  const segs = fitOpenSegs(simp, 0, simp.length - 1, T, 0);
+  let worst = 0, arcs = 0;
+  const outPts = [simp[0]], outBul = [0];
+  for (const s of segs) {
+    worst = Math.max(worst, s.dev || 0);
+    if (s.arc) arcs++;
+    outBul[outBul.length - 1] = s.arc ? s.bulge : 0;
+    outPts.push(simp[s.j]);
+    outBul.push(0);
+  }
+  return { pts: outPts, bulges: outBul, arcs, dev: worst };
 }
 
 /* ---------- أشكال جديدة ---------- */
@@ -2929,6 +3123,18 @@ function wire() {
     toast('وضعت «' + d.name + '» إلى يمين المحتوى');
   });
   on('#bShape', () => { $('#shapeSheet').classList.add('on'); });
+  on('#bPen', () => {
+    state.pen = !state.pen;
+    $('#bPen').classList.toggle('on', state.pen);
+    state.shapeTool = null;
+    document.querySelectorAll('[data-shape]').forEach((x) => x.classList.remove('on'));
+    $('#shapeSheet').classList.remove('on');
+    toast(state.pen ? 'القلم جاهز — ارسم بإصبعك على اللوحة' : 'أُغلق القلم', 3200);
+  });
+  on('#penLine', () => penToLine());
+  on('#penCurve', () => penToCurve());
+  on('#penKeep', () => penKeep());
+  on('#penClosed', () => penClosed());
   on('#bShapeClose', () => { $('#shapeSheet').classList.remove('on'); });
   document.querySelectorAll('[data-shape]').forEach((b) => {
     b.onclick = () => {
