@@ -411,7 +411,7 @@ const TC = (function () {
     const total = gray.length;
     let sum = 0;
     for (let i = 0; i < 256; i++) sum += i * h[i];
-    let sumB = 0, wB = 0, best = 0, thr = 128;
+    let sumB = 0, wB = 0, best = -1, thr = 128, bestT = 128;
     for (let t = 0; t < 256; t++) {
       wB += h[t];
       if (!wB) continue;
@@ -420,9 +420,19 @@ const TC = (function () {
       sumB += t * h[t];
       const mB = sumB / wB, mF = (sum - sumB) / wF;
       const between = wB * wF * (mB - mF) * (mB - mF);
-      if (between > best) { best = between; thr = t; }
+      if (between > best) { best = between; bestT = t; thr = Math.round((mB + mF) / 2); }
     }
-    return thr;
+    // sanity: if that split leaves almost nothing on one side, fall back to the middle of the range
+    let dark = 0;
+    for (let i = 0; i < thr; i++) dark += h[i];
+    const frac = dark / total;
+    if (!(frac > 0.002 && frac < 0.995)) {
+      let lo = 0, hi = 255;
+      for (let i = 0; i < 256; i++) { if (h[i]) { lo = i; break; } }
+      for (let i = 255; i >= 0; i--) { if (h[i]) { hi = i; break; } }
+      thr = Math.round((lo + hi) / 2);
+    }
+    return { thr, bestT };
   }
 
   return { traceContours, areaOf, simplify, fitArcs, fitCircle, chainDev, arcSweep, ptSeg, bulgeCenter, nesting, arcDevToChain, otsu };
@@ -804,8 +814,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = TC;
   $('#cMask').onchange = (e) => { S.showMask = e.target.checked; redraw(); };
   $('#bAuto').onclick = () => {
     if (!S.gray) { toast('اختر صورة أولاً'); return; }
-    const t = TC.otsu(S.grayB || S.gray);
-    S.thr = Math.max(1, Math.min(254, t + 1));
+    const t = TC.otsu(S.grayB || S.gray).thr;
+    S.thr = Math.max(1, Math.min(254, t));
     $('#rThr').value = S.thr; $('#vThr').textContent = fmt(S.thr, 0);
     recompute(true);
     toast('عتبة تلقائية: ' + fmt(S.thr, 0) + ' — عدّلها بيدك إن لم تكن نظيفة');
