@@ -18,7 +18,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--
 #top{flex:0 0 auto;padding:7px 12px 6px;background:var(--panel);border-bottom:1px solid var(--line)}
 #topRow{display:flex;align-items:center;gap:8px}
 #l1{flex:1 1 auto;font-size:12px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#bAddFile,#bLock{flex:0 0 auto;height:32px;padding:0 11px;border-radius:9px;border:1px solid var(--line);
+#bAddFile,#bLock,#bUnit{flex:0 0 auto;height:32px;padding:0 11px;border-radius:9px;border:1px solid var(--line);
   background:var(--panel2);color:var(--ink);font-family:inherit;font-size:13px;font-weight:700}
 #bLock.on{background:var(--acc);color:#14161a;border-color:var(--acc)}
 #l2{font-size:19px;font-weight:700;margin-top:2px;line-height:1.35}
@@ -131,6 +131,7 @@ body.offL #bRailL{left:0}
     <div id="topRow">
       <div id="l1">لم يُفتح ملف بعد</div>
       <button id="bLock">حر</button>
+      <button id="bUnit" title="وحدة القياس">مم</button>
       <button id="bAddFile">＋ ملف</button>
     </div>
     <div id="l2">افتح ملف SVG أو DXF</div>
@@ -223,12 +224,13 @@ body.offL #bRailL{left:0}
 <div id="penSheet" class="sheet">
   <div class="sheetBox">
     <h3>الخط الذي رسمته</h3>
-    <div style="font-size:13px;color:var(--dim);line-height:1.8">اختر ما تريده لهذا الخط: مستقيم بين أول نقطة وآخرها، أو منحنى منتظم بسقف انحراف ٠٫١ مم.</div>
+    <div style="font-size:13px;color:var(--dim);line-height:1.8">«أقِم الأضلاع» يحوّل سحبتك إلى أضلاع مستقيمة ويحفظ الزوايا والشكل (مربع يبقى مربعاً، والرسم المفتوح يبقى مفتوحاً). «خط واحد» يرسم خطاً واحداً من أول نقطة إلى آخرها.</div>
     <div class="sheetBtns" style="flex-wrap:wrap">
-      <button id="penLine" class="primary">مستقيم</button>
+      <button id="penSides" class="primary">أقِم الأضلاع</button>
       <button id="penCurve">منحنى</button>
-      <button id="penKeep">اتركه حراً</button>
+      <button id="penLine">خط واحد</button>
       <button id="penClosed">أغلق المسار</button>
+      <button id="penKeep">اتركه حراً</button>
     </div>
   </div>
 </div>
@@ -264,7 +266,7 @@ const state = {
   fileName: '', fileNote: '', nextId: 1, rev: 0,
   docs: [], docSeq: 0, lock: null, tab: null, tabAdd: false,
   edge: null, snapOn: true, snapTol: 2, snapInfo: null, hideMarks: false, chain: null,
-  pen: false, penPts: null, penLast: null
+  pen: false, penPts: null, penLast: null, unit: 'mm'
 };
 
 /* ---------- مصفوفات ---------- */
@@ -736,6 +738,24 @@ function importDXF(text) {
 const AR_D = '٠١٢٣٤٥٦٧٨٩';
 function ar(s) { return String(s).replace(/[0-9]/g, (d) => AR_D[+d]).replace(/\./g, '٫').replace(/-/g, '−'); }
 function fmt(v) { if (!isFinite(v)) return '0.00'; return (Math.round(v * 100) / 100).toFixed(2); }
+/* ---------- وحدة القياس المعروضة (الحساب والتصدير بالمليمتر دائمًا) ---------- */
+const uK = () => (state.unit === 'cm' ? 0.1 : 1);
+const UN = () => (state.unit === 'cm' ? 'سم' : 'مم');
+function uNum(mm) {
+  const v = mm * uK();
+  return uK() === 0.1 ? Math.round(v * 1000) / 1000 : Math.round(v * 100) / 100;
+}
+function uTxt(mm) { return ar(String(uNum(mm))); }
+function uMM(disp) { return disp / uK(); }
+function setUnit(u, silent) {
+  state.unit = (u === 'cm') ? 'cm' : 'mm';
+  try { localStorage.setItem('rasm.unit', state.unit); } catch (e) {}
+  const b = $('#bUnit');
+  if (b) b.textContent = UN();
+  updateTop(); refreshCtx(); refreshJoint(true);
+  if (!silent) toast(state.unit === 'cm' ? 'القياس بالسنتيمتر — القيم تُكتب وتُقرأ بالسم' : 'القياس بالمليمتر', 3000);
+}
+try { const u0 = localStorage.getItem('rasm.unit'); if (u0 === 'cm' || u0 === 'mm') state.unit = u0; } catch (e) {}
 function toast(msg, ms) {
   const t = $('#toast');
   t.textContent = msg;
@@ -799,7 +819,7 @@ function paintSel() {
   t.setAttribute('font-size', String(13 / z));
   t.setAttribute('font-family', 'system-ui,sans-serif');
   t.setAttribute('direction', 'rtl');
-  t.textContent = ar(fmt(bw(b))) + ' × ' + ar(fmt(bh(b))) + ' مم';
+  t.textContent = uTxt(bw(b)) + ' × ' + uTxt(bh(b)) + ' ' + UN();
   overlay.appendChild(t);
   drawJoint(z);
   drawTab(z);
@@ -847,7 +867,7 @@ function drawTab(z) {
   lab.setAttribute('font-family', 'system-ui,sans-serif');
   lab.setAttribute('text-anchor', 'middle');
   lab.setAttribute('direction', 'rtl');
-  lab.textContent = 'لسان ' + ar(fmt(t.width)) + '×' + ar(fmt(Math.abs(t.depth))) + ' مم';
+  lab.textContent = 'لسان ' + uTxt(t.width) + '×' + uTxt(Math.abs(t.depth)) + ' ' + UN();
   overlay.appendChild(lab);
 }
 function drawJoint(z) {
@@ -866,7 +886,7 @@ function drawJoint(z) {
     const t1 = mk('text', { x: joint.overlapAt[0] + 6 / z, y: joint.overlapAt[1] - 6 / z, fill: '#ff4d4d',
       'font-size': String(12 / z), 'font-family': 'system-ui,sans-serif', direction: 'rtl', 'paint-order': 'stroke',
       stroke: '#14161a', 'stroke-width': String(3 / z) });
-    t1.textContent = 'تداخل ' + ar(joint.overlapDepth.toFixed(1)) + ' مم';
+    t1.textContent = 'تداخل ' + uTxt(joint.overlapDepth) + ' ' + UN();
     add(t1);
   }
   if (isFinite(joint.gap) && joint.gap < 6 && joint.gapA && joint.gapB && joint.overlapDepth < 0.001) {
@@ -878,7 +898,7 @@ function drawJoint(z) {
     const t2 = mk('text', { x: mx, y: my - 6 / z, fill: '#4db8ff', 'font-size': String(12 / z),
       'font-family': 'system-ui,sans-serif', direction: 'rtl', 'text-anchor': 'middle', 'paint-order': 'stroke',
       stroke: '#14161a', 'stroke-width': String(3 / z) });
-    t2.textContent = 'فراغ ' + ar(joint.gap.toFixed(1)) + ' مم';
+    t2.textContent = 'فراغ ' + uTxt(joint.gap) + ' ' + UN();
     add(t2);
   }
 }
@@ -897,17 +917,17 @@ function updateTop() {
   const list = selPieces();
   if (list.length === 1) {
     const p = list[0], b = pieceBBox(p), sz = pieceSize(p);
-    l2.innerHTML = 'القطعة: <span class="big">' + ar(fmt(sz.w)) + ' × ' + ar(fmt(sz.h)) + '</span> مم';
-    l3.textContent = 'موضعها: س ' + ar(fmt(b.x0)) + ' ، ص ' + ar(fmt(b.y0)) + ' مم' + (p.rot ? ' — دوران ' + ar(String(Math.round(p.rot))) + '°' : '');
-    if (Math.round(p.rot / 90) % 2 !== 0) l3.textContent += ' — على الشاشة ' + ar(fmt(bw(b))) + ' × ' + ar(fmt(bh(b)));
+    l2.innerHTML = 'القطعة: <span class="big">' + uTxt(sz.w) + ' × ' + uTxt(sz.h) + '</span> ' + UN();
+    l3.textContent = 'موضعها: س ' + uTxt(b.x0) + ' ، ص ' + uTxt(b.y0) + ' ' + UN() + (p.rot ? ' — دوران ' + ar(String(Math.round(p.rot))) + '°' : '');
+    if (Math.round(p.rot / 90) % 2 !== 0) l3.textContent += ' — على الشاشة ' + uTxt(bw(b)) + ' × ' + uTxt(bh(b));
     l3.appendChild(jointSpan());
   } else if (list.length > 1) {
     const b = unionBBox(list);
-    l2.innerHTML = ar(String(list.length)) + ' قطع محددة: <span class="big">' + ar(fmt(bw(b))) + ' × ' + ar(fmt(bh(b))) + '</span> مم';
-    l3.textContent = 'الرسم كله: ' + ar(fmt(bw(all))) + ' × ' + ar(fmt(bh(all))) + ' مم';
+    l2.innerHTML = ar(String(list.length)) + ' قطع محددة: <span class="big">' + uTxt(bw(b)) + ' × ' + uTxt(bh(b)) + '</span> ' + UN();
+    l3.textContent = 'الرسم كله: ' + uTxt(bw(all)) + ' × ' + uTxt(bh(all)) + ' ' + UN();
     l3.appendChild(jointSpan());
   } else {
-    l2.innerHTML = 'الرسم: <span class="big">' + ar(fmt(bw(all))) + ' × ' + ar(fmt(bh(all))) + '</span> مم';
+    l2.innerHTML = 'الرسم: <span class="big">' + uTxt(bw(all)) + ' × ' + uTxt(bh(all)) + '</span> ' + UN();
     l3.textContent = 'المس أي قطعة لتحديدها وقراءة مقاسها';
   }
 }
@@ -917,11 +937,11 @@ function jointSpan() {
   if (joint.overlapDepth > 0.001) {
     s.style.color = '#ff6b6b';
     s.style.fontWeight = '700';
-    s.textContent = ' — تداخل ' + ar(joint.overlapDepth.toFixed(1)) + ' مم';
+    s.textContent = ' — تداخل ' + uTxt(joint.overlapDepth) + ' ' + UN();
   } else if (isFinite(joint.gap) && joint.gap < 6) {
     s.style.color = '#4db8ff';
     s.style.fontWeight = '700';
-    s.textContent = ' — أقرب فراغ ' + ar(joint.gap.toFixed(1)) + ' مم';
+    s.textContent = ' — أقرب فراغ ' + uTxt(joint.gap) + ' ' + UN();
   }
   return s;
 }
@@ -1714,7 +1734,7 @@ function createNotchFromDraw(gg) {
   state.notchAdd = false;
   $('#bNotch').classList.remove('on');
   renderAll(); refreshCtx();
-  toast('أُضيفت فتحة ' + ar(fmt(wMM)) + ' × ' + ar(fmt(dMM)) + ' مم — عدّلها من الخانات');
+  toast('أُضيفت فتحة ' + uTxt(wMM) + ' × ' + uTxt(dMM) + ' ' + UN() + ' — عدّلها من الخانات');
 }
 
 
@@ -1961,7 +1981,7 @@ function createTab(p, side, alongPos, w, d) {
   const tnew = { ri, i0: bestI, i1: bestI + 4, iB: bestI + 1, iC: bestI + 3, side, axis, sign, pos: alongPos };
   setTabSel(p, tnew);
   renderAll(); refreshCtx(); refreshJoint(true);
-  toast('أُضيف لسان ' + ar(fmt(w)) + ' × ' + ar(fmt(d)) + ' مم');
+  toast('أُضيف لسان ' + uTxt(w) + ' × ' + uTxt(d) + ' ' + UN());
 }
 
 
@@ -2093,9 +2113,9 @@ function applySnap(tg) {
   const diff = clear;
   state.snapInfo = {
     slotW, slotL, tabW, tabD, diff, clear, depthOk, elongated,
-    verdict: clear < 0 ? 'لا يدخل — اللسان أوسع بـ' + ar(fmt(Math.abs(clear))) + ' مم'
-           : depthOk < 0 ? 'يدخل لكن البروز أقل من سمك الفتحة بـ' + ar(fmt(Math.abs(depthOk))) + ' مم'
-           : 'يدخل — فسحة ' + ar(fmt(clear)) + ' مم',
+    verdict: clear < 0 ? 'لا يدخل — اللسان أوسع بـ' + uTxt(Math.abs(clear)) + ' ' + UN()
+           : depthOk < 0 ? 'يدخل لكن البروز أقل من سمك الفتحة بـ' + uTxt(Math.abs(depthOk)) + ' ' + UN()
+           : 'يدخل — فسحة ' + uTxt(clear) + ' ' + UN(),
     offset: after ? after.d : 0,
     wasDist: tg.dist,
     rotDeg: (dA * 180) / Math.PI,
@@ -2117,10 +2137,10 @@ function renderSnapRep() {
   el.appendChild(x);
   const add = (t2, b) => { const d = document.createElement(b ? 'b' : 'span'); d.textContent = t2; el.appendChild(d); };
   add('التقاط: ');
-  add('الفتحة ' + ar(fmt(s.slotW)) + ' × ' + ar(fmt(s.slotL)) + ' مم، ');
+  add('الفتحة ' + uTxt(s.slotW) + ' × ' + uTxt(s.slotL) + ' ' + UN() + '، ');
   add('اللسان ' + ar(fmt(s.tabW)) + ' عرضاً × ' + ar(fmt(s.tabD)) + ' بروزاً — ');
   add(s.verdict, true);
-  add(' — الانحراف عن المركز ' + ar(s.offset.toFixed(2)) + ' مم (كان ' + ar(s.wasDist.toFixed(1)) + ' مم قبل الالتقاط)');
+  add(' — الانحراف عن المركز ' + uTxt(s.offset) + ' ' + UN() + ' (كان ' + uTxt(s.wasDist) + ' ' + UN() + ' قبل الالتقاط)');
   if (Math.abs(s.rotDeg) > 0.05) add(' — دُوّرت القطعة ' + ar(fmt(Math.abs(s.rotDeg))) + '°');
   if (s.dirMis) add(' — اتجاه اللسان يخالف الفتحة بـ ' + ar(fmt(Math.abs(s.dirMis))) + '° فلم أدوّر');
   el.classList.add('on');
@@ -2196,6 +2216,18 @@ function moveEdgeEndTo(which, wx, wy) {
   writeRing(p, e.ri, ring);
   refreshEl(p); refreshCtxValues(); refreshJoint();
 }
+function setEdgeCurve(pct) {
+  const ei = edgeInfo();
+  if (!ei) return;
+  const v = Math.max(-300, Math.min(300, +pct || 0));
+  const p = ei.p, s = p.baseSubs[ei.ri];
+  const bul = subBulges(s);
+  bul[ei.i] = v / 50;
+  snap();
+  p.baseSubs = p.baseSubs.slice();
+  p.baseSubs[ei.ri] = Object.assign({}, s, { bulges: bul });
+  refreshEl(p); refreshCtx(); refreshJoint(true);
+}
 function setEdgeEnd(which, wx, wy) {
   moveEdgeEndTo(which, wx, wy);
   refreshCtx();
@@ -2203,7 +2235,17 @@ function setEdgeEnd(which, wx, wy) {
 function straightenEdge(mode) {
   const e = edgeInfo();
   if (!e) return;
-  if (Math.abs(e.bulge) > 1e-9) return toast('هذا الضلع قوس، لا يمكن استقامته — استخدم «تنعيم» أو احذفه');
+  if (Math.abs(e.bulge) > 1e-9) {
+    snap();
+    const s = e.p.baseSubs[e.ri];
+    const bul = subBulges(s);
+    bul[e.i] = 0;
+    e.p.baseSubs = e.p.baseSubs.slice();
+    e.p.baseSubs[e.ri] = Object.assign({}, s, { bulges: bul });
+    refreshEl(e.p); refreshCtx(); refreshJoint(true);
+    toast('أُعيد الضلع مستقيماً — بقيت الأضلاع الأخرى كما هي');
+    return;
+  }
   snap();
   const p = e.p;
   const ring = ringPts(p, e.ri);
@@ -2215,7 +2257,7 @@ function straightenEdge(mode) {
   writeRing(p, e.ri, ring);
   refreshEl(p); refreshCtx(); refreshJoint(true);
   const e2 = edgeInfo();
-  toast((m === 'h' ? 'الضلع الآن أفقي تماماً' : 'الضلع الآن رأسي تماماً') + ' — طوله ' + ar(fmt(e2.len)) + ' مم');
+  toast((m === 'h' ? 'الضلع الآن أفقي تماماً' : 'الضلع الآن رأسي تماماً') + ' — طوله ' + uTxt(e2.len) + ' ' + UN());
 }
 function warnShapeEdit() {
   let seen = false;
@@ -2269,7 +2311,7 @@ function drawEdge(z) {
   t.setAttribute('font-family', 'system-ui,sans-serif');
   t.setAttribute('text-anchor', 'middle');
   t.setAttribute('direction', 'rtl');
-  t.textContent = (e.horiz ? 'أفقي ' : e.vert ? 'رأسي ' : 'مائل ') + ar(fmt(e.len)) + ' مم';
+  t.textContent = (e.horiz ? 'أفقي ' : e.vert ? 'رأسي ' : 'مائل ') + uTxt(e.len) + ' ' + UN();
   overlay.appendChild(t);
 }
 
@@ -2509,7 +2551,7 @@ function penToLine() {
   p.lbb = localBBox(p.baseSubs); syncM(p);
   refreshEl(p); refreshCtx(); refreshJoint(true);
   $('#penSheet').classList.remove('on');
-  toast('صار خطاً مستقيماً — طوله ' + ar(fmt(Math.hypot(b[0] - a[0], b[1] - a[1]))) + ' مم');
+  toast('صار خطاً مستقيماً — طوله ' + uTxt(Math.hypot(b[0] - a[0], b[1] - a[1])) + ' ' + UN());
 }
 function penToCurve() {
   const p = penTarget();
@@ -2527,6 +2569,65 @@ function penToCurve() {
   toast('صار منحنى: ' + ar(String(s.pts.length)) + ' نقطة ← ' + ar(String(fit.pts.length)) + ' مقطعاً (' + ar(String(fit.arcs)) + ' قوساً)، أقصى انحراف ' + ar(fit.dev.toFixed(3)) + ' مم', 5200);
 }
 function penKeep() { $('#penSheet').classList.remove('on'); }
+function straightenStroke(ptsIn, closed, maxDev) {
+  // 1) remove pixel noise
+  let pts;
+  if (closed) {
+    let far = 1, fd = -1;
+    for (let k = 1; k < ptsIn.length - 1; k++) {
+      const d = Math.hypot(ptsIn[k][0] - ptsIn[0][0], ptsIn[k][1] - ptsIn[0][1]);
+      if (d > fd) { fd = d; far = k; }
+    }
+    const h1 = rdpOpen(ptsIn.slice(0, far + 1), 1.5);
+    const h2 = rdpOpen(ptsIn.slice(far), 1.5);
+    pts = h1.concat(h2.slice(1));
+    if (pts.length > 2) pts[pts.length - 1] = [pts[0][0], pts[0][1]];
+    pts = pts.slice(0, pts.length - 1);
+  } else {
+    pts = rdpOpen(ptsIn, 1.5);
+  }
+  // 2) drop near-straight vertices (curve samples), keep real corners
+  const minPts = closed ? 3 : 2;
+  let guard = 0;
+  while (pts.length > minPts && guard++ < 400) {
+    const n = pts.length;
+    let bestK = -1, bestTurn = 26, bestDev = 0;
+    for (let k = 0; k < n; k++) {
+      if (!closed && (k === 0 || k === n - 1)) continue;
+      const prev = pts[(k - 1 + n) % n], cur = pts[k], next = pts[(k + 1) % n];
+      const v1x = cur[0] - prev[0], v1y = cur[1] - prev[1];
+      const v2x = next[0] - cur[0], v2y = next[1] - cur[1];
+      const l1 = Math.hypot(v1x, v1y), l2 = Math.hypot(v2x, v2y);
+      if (l1 < 1e-6 || l2 < 1e-6) { bestK = k; bestTurn = -1; break; }
+      const a1 = Math.atan2(v1y, v1x), a2 = Math.atan2(v2y, v2x);
+      let turn = Math.abs(((a2 - a1) * 180 / Math.PI + 540) % 360 - 180);
+      const dev = ptSegDist(cur[0], cur[1], prev[0], prev[1], next[0], next[1])[2];
+      if (turn < bestTurn && dev <= maxDev) { bestTurn = turn; bestK = k; bestDev = dev; }
+    }
+    if (bestK < 0) break;
+    pts.splice(bestK, 1);
+  }
+  return pts;
+}
+function penStraightSides() {
+  const p = penTarget();
+  if (!p) { toast('لا يوجد خط'); return; }
+  const s = p.baseSubs[0];
+  if (!s || s.pts.length < 3) return;
+  const bb0 = localBBox([s]);
+  const span = Math.max(bw(bb0), bh(bb0));
+  const maxDev = Math.max(6, 0.14 * span);
+  const pts = straightenStroke(s.pts, !!s.closed, maxDev);
+  if (pts.length < 3) { toast('تعذّر التبسيط — الخط ملتوٍ جداً'); return; }
+  snap();
+  p.baseSubs = [{ closed: !!s.closed, pts: pts.map((q) => [q[0], q[1]]) }];
+  p.lbb = localBBox(p.baseSubs); syncM(p);
+  refreshEl(p); refreshCtx(); refreshJoint(true);
+  $('#penSheet').classList.remove('on');
+  const b = pieceBBox(p);
+  const sides = s.closed ? pts.length : pts.length - 1;
+  toast('أُقيمت الأضلاع: ' + ar(String(sides)) + ' ضلعاً مستقيماً، ' + uTxt(bw(b)) + ' × ' + uTxt(bh(b)) + ' ' + UN(), 4800);
+}
 function penClosed() {
   const p = penTarget();
   if (!p) { toast('لا يوجد خط'); return; }
@@ -2539,7 +2640,7 @@ function penClosed() {
   refreshEl(p); refreshCtx(); refreshJoint(true);
   $('#penSheet').classList.remove('on');
   const b = pieceBBox(p);
-  toast('أُغلق المسار — ' + ar(fmt(bw(b))) + ' × ' + ar(fmt(bh(b))) + ' مم');
+  toast('أُغلق المسار — ' + uTxt(bw(b)) + ' × ' + uTxt(bh(b)) + ' ' + UN());
 }
 /* تبسيط + تركيب أقواس لمسار مفتوح (سقف الانحراف بالمليمتر) */
 function rdpOpen(pts, tol) {
@@ -2663,21 +2764,25 @@ function placeShape(kind, wx, wy) {
 
 /* ---------- لوحة الأرقام ---------- */
 function fieldBox(label, value, unit, onChange, step) {
+  const isLen = unit === 'مم';
+  const k = isLen ? uK() : 1;
+  const s = (step || 0.5) * k;
   const box = document.createElement('div');
   box.className = 'fbox';
   const l = document.createElement('div'); l.className = 'flabel'; l.textContent = label;
   const wrap = document.createElement('div'); wrap.className = 'frow';
   const minus = document.createElement('button'); minus.className = 'fbtn'; minus.textContent = '−';
-  const inp = document.createElement('input'); inp.type = 'number'; inp.step = String(step || 0.5);
-  inp.inputMode = 'decimal'; inp.value = fmt(value);
+  const inp = document.createElement('input'); inp.type = 'number'; inp.step = String(s);
+  inp.inputMode = 'decimal'; inp.value = String(isLen ? uNum(value) : Math.round(value * 100) / 100);
   const plus = document.createElement('button'); plus.className = 'fbtn'; plus.textContent = '+';
-  minus.onclick = () => { const v = (parseFloat(inp.value) || 0) - (step || 0.5); inp.value = fmt(v); onChange(v); };
-  plus.onclick = () => { const v = (parseFloat(inp.value) || 0) + (step || 0.5); inp.value = fmt(v); onChange(v); };
-  inp.onchange = () => { const v = parseFloat(inp.value); if (isFinite(v)) onChange(v); };
+  const round = (v) => Math.round(v * 1000) / 1000;
+  minus.onclick = () => { const v = (parseFloat(inp.value) || 0) - s; inp.value = String(round(v)); onChange(v / k); };
+  plus.onclick = () => { const v = (parseFloat(inp.value) || 0) + s; inp.value = String(round(v)); onChange(v / k); };
+  inp.onchange = () => { const v = parseFloat(inp.value); if (isFinite(v)) onChange(v / k); };
   wrap.append(minus, inp, plus);
   box.append(l, wrap);
   box._input = inp;
-  if (unit) { const u = document.createElement('div'); u.className = 'funit'; u.textContent = unit; box.appendChild(u); }
+  if (unit) { const u = document.createElement('div'); u.className = 'funit'; u.textContent = isLen ? UN() : unit; box.appendChild(u); }
   return box;
 }
 function refreshCtx() {
@@ -2707,12 +2812,20 @@ function refreshCtx() {
   const ei = edgeInfo();
   if (ei) {
     const kind = ei.horiz ? 'أفقي' : ei.vert ? 'رأسي' : 'مائل';
-    name.textContent = 'ضلع محدد: ' + ar(fmt(ei.len)) + ' مم، ' + kind +
+    name.textContent = 'ضلع محدد: ' + uTxt(ei.len) + ' ' + UN() + '، ' + kind +
       (ei.horiz || ei.vert ? '' : ' (' + ar(fmt(Math.abs(ei.ang))) + '°)');
     fields.appendChild(fieldBox('X١', ei.wa[0], 'مم', (v) => { snap(); setEdgeEnd('a', v, edgeInfo().wa[1]); }, 0.1));
     fields.appendChild(fieldBox('Y١', ei.wa[1], 'مم', (v) => { snap(); setEdgeEnd('a', edgeInfo().wa[0], v); }, 0.1));
     fields.appendChild(fieldBox('X٢', ei.wb[0], 'مم', (v) => { snap(); setEdgeEnd('b', v, edgeInfo().wb[1]); }, 0.1));
     fields.appendChild(fieldBox('Y٢', ei.wb[1], 'مم', (v) => { snap(); setEdgeEnd('b', edgeInfo().wb[0], v); }, 0.1));
+    fields.appendChild(fieldBox('تقويس الضلع %', 50 * ei.bulge, '٪', (v) => setEdgeCurve(v), 5));
+    const hint = document.createElement('div');
+    hint.className = 'flabel';
+    hint.style.width = '100%';
+    hint.style.textAlign = 'center';
+    hint.style.lineHeight = '1.7';
+    hint.textContent = '٠ = ضلع مستقيم. كل ٥٠٪ تقويس بقدر نصف وتر الضلع. القيمة السالبة تقوّس الناحية الأخرى.';
+    fields.appendChild(hint);
     const row = document.createElement('div');
     row.className = 'fbtns';
     const mk = (label, fn, cls) => {
@@ -2732,8 +2845,8 @@ function refreshCtx() {
       head.className = 'flabel';
       head.style.flex = '1 1 100%';
       head.style.color = '#8fd3ff';
-      head.textContent = 'سلسلة ' + ar(ci.count) + ' نقطة (طول ' + ar(fmt(ci.span)) + ' مم) — أقصى انحراف متوقع ' +
-        (ci.fit ? ar(ci.dev.toFixed(2)) + ' مم، نصف القطر ' + ar(fmt(ci.fit.r)) : '—');
+      head.textContent = 'سلسلة ' + ar(ci.count) + ' نقطة (طول ' + uTxt(ci.span) + ' ' + UN() + ') — أقصى انحراف متوقع ' +
+        (ci.fit ? uTxt(ci.dev) + ' ' + UN() + '، نصف القطر ' + uTxt(ci.fit.r) : '—');
       fields.appendChild(head);
       const row2 = document.createElement('div');
       row2.className = 'fbtns';
@@ -2747,7 +2860,7 @@ function refreshCtx() {
   }
   const info = notchInfo();
   if (info) {
-    name.textContent = 'فتحة محددة: ' + ar(fmt(info.curW)) + ' × ' + ar(fmt(info.curD)) + ' مم';
+    name.textContent = 'فتحة محددة: ' + uTxt(info.curW) + ' × ' + uTxt(info.curD) + ' ' + UN();
     fields.appendChild(fieldBox('العرض', info.curW, 'مم', (v) => setNotchSize(v, notchInfo().curD)));
     fields.appendChild(fieldBox('العمق', info.curD, 'مم', (v) => setNotchSize(notchInfo().curW, v)));
     const del = document.createElement('button');
@@ -2761,7 +2874,7 @@ function refreshCtx() {
   const list = selPieces();
   if (list.length === 1) {
     const p = list[0], b = pieceBBox(p), sz = pieceSize(p);
-    name.textContent = (p.shape ? shapeName(p.shape.kind) : 'قطعة') + ': ' + ar(fmt(sz.w)) + ' × ' + ar(fmt(sz.h)) + ' مم';
+    name.textContent = (p.shape ? shapeName(p.shape.kind) : 'قطعة') + ': ' + uTxt(sz.w) + ' × ' + uTxt(sz.h) + ' ' + UN();
     fields.appendChild(fieldBox('العرض', sz.w, 'مم', (v) => { snap(); setPieceW(p, v); }));
     fields.appendChild(fieldBox('الارتفاع', sz.h, 'مم', (v) => { snap(); setPieceH(p, v); }));
     fields.appendChild(fieldBox('س', b.x0, 'مم', (v) => { snap(); setPieceX(p, v); }));
@@ -2786,26 +2899,26 @@ function refreshCtxValues() {
   const nameEl = $('#ctxName');
   const ti = tabInfo();
   if (ti && inputs.length >= 3) {
-    inputs[0].value = fmt(ti.t.width);
-    inputs[1].value = fmt(ti.t.depth);
-    inputs[2].value = fmt(ti.t.pos);
+    inputs[0].value = String(uNum(ti.t.width));
+    inputs[1].value = String(uNum(ti.t.depth));
+    inputs[2].value = String(uNum(ti.t.pos));
     const ne = $('#ctxName');
-    if (ne) ne.textContent = 'لسان محدد: ' + ar(fmt(ti.t.width)) + ' عرضاً، ' + ar(fmt(ti.t.depth)) + ' بروزاً، على الحافة ' + sideName(ti.t.side);
+    if (ne) ne.textContent = 'لسان محدد: ' + uTxt(ti.t.width) + ' عرضاً، ' + uTxt(ti.t.depth) + ' بروزاً، على الحافة ' + sideName(ti.t.side);
     return;
   }
   const info = notchInfo();
   const list = selPieces();
   if (!inputs.length) return;
   if (info && inputs.length >= 2) {
-    inputs[0].value = fmt(info.curW); inputs[1].value = fmt(info.curD);
-    if (nameEl) nameEl.textContent = 'فتحة محددة: ' + ar(fmt(info.curW)) + ' × ' + ar(fmt(info.curD)) + ' مم';
+    inputs[0].value = String(uNum(info.curW)); inputs[1].value = String(uNum(info.curD));
+    if (nameEl) nameEl.textContent = 'فتحة محددة: ' + uTxt(info.curW) + ' × ' + uTxt(info.curD) + ' ' + UN();
     return;
   }
   if (list.length === 1) {
     const p = list[0], b = pieceBBox(p), sz = pieceSize(p);
     const vals = [sz.w, sz.h, b.x0, b.y0, p.rot];
-    inputs.forEach((inp, i) => { if (i < vals.length && document.activeElement !== inp) inp.value = fmt(vals[i]); });
-    if (nameEl) nameEl.textContent = (p.shape ? shapeName(p.shape.kind) : 'قطعة') + ': ' + ar(fmt(sz.w)) + ' × ' + ar(fmt(sz.h)) + ' مم';
+    inputs.forEach((inp, i) => { if (i < vals.length && document.activeElement !== inp) inp.value = (i === 4) ? String(Math.round(vals[i] * 100) / 100) : String(uNum(vals[i])); });
+    if (nameEl) nameEl.textContent = (p.shape ? shapeName(p.shape.kind) : 'قطعة') + ': ' + uTxt(sz.w) + ' × ' + uTxt(sz.h) + ' ' + UN();
   }
 }
 
@@ -3032,6 +3145,7 @@ function wire() {
   const on = (sel, fn) => { const el = $(sel); if (el) el.onclick = fn; };
   on('#bOpen', () => { appendNext = false; $('#fileIn').click(); });
   on('#bAddFile', () => { appendNext = true; $('#fileIn').click(); });
+  on('#bUnit', () => setUnit(state.unit === 'cm' ? 'mm' : 'cm'));
   on('#bLock', () => {
     state.lock = state.lock === null ? 'x' : state.lock === 'x' ? 'y' : null;
     const el = $('#bLock');
@@ -3133,6 +3247,7 @@ function wire() {
   });
   on('#penLine', () => penToLine());
   on('#penCurve', () => penToCurve());
+  on('#penSides', () => penStraightSides());
   on('#penKeep', () => penKeep());
   on('#penClosed', () => penClosed());
   on('#bShapeClose', () => { $('#shapeSheet').classList.remove('on'); });
@@ -3156,6 +3271,7 @@ window.addEventListener('resize', () => { resize(); paintSel(); });
 function boot() {
   resize();
   wire();
+  setUnit(state.unit, true);
   applyCam();
   updateTop();
   refreshCtx();
