@@ -176,7 +176,6 @@ body.offL #bRailL{left:0}
       <div class="railBody">
       <button id="bOpen"><span class="ico">📂</span><span>فتح</span></button>
       <button id="bPen"><span class="ico">✎</span><span>قلم</span></button>
-      <button id="bShape"><span class="ico">◻</span><span>شكل</span></button>
       <button id="bPaste"><span class="ico">📋</span><span>لصق</span></button>
       <button id="bFromImage" onclick="location.href='trace.html'"><span class="ico">🖼</span><span>من صورة</span></button>
       <button id="bNotch"><span class="ico">⌄</span><span>فتحة/لسان</span></button>
@@ -237,15 +236,33 @@ body.offL #bRailL{left:0}
 
 <div id="shapeSheet" class="sheet">
   <div class="sheetBox">
-    <h3>شكل جديد</h3>
+    <h3>قلم وأشكال</h3>
     <div class="shapes">
+      <button data-shape="free">قلم حر</button>
       <button data-shape="rect">مستطيل</button>
-      <button data-shape="tri">مثلث</button>
+      <button data-shape="square">مربع</button>
       <button data-shape="circle">دائرة</button>
+      <button data-shape="tri">مثلث</button>
+      <button data-shape="diamond">معيّن</button>
+      <button data-shape="cross">صليب</button>
+      <button data-shape="para">متوازي</button>
       <button data-shape="line">خط</button>
+      <button id="bShapeHole">فتحة</button>
     </div>
-    <div style="font-size:13px;color:var(--dim);line-height:1.8">اختر الشكل ثم المس على اللوحة مكانه، واكتب مقاسه من لوحة الأرقام.</div>
+    <div style="font-size:13px;color:var(--dim);line-height:1.8">اختر الشكل فيظهر في منتصف الشاشة محدداً — اكتب مقاسه من لوحة الأرقام. أو «قلم حر» وارسم بإصبعك. و«فتحة» تضيف فتحة على الحافة.</div>
     <div class="sheetBtns"><button id="bShapeClose">إغلاق</button></div>
+  </div>
+</div>
+
+<div id="notchSheet" class="sheet">
+  <div class="sheetBox">
+    <h3>لسان أو فتحة</h3>
+    <div class="shapes">
+      <button id="bTabMode">لسان بارز</button>
+      <button id="bNotchMode">فتحة</button>
+    </div>
+    <div style="font-size:13px;color:var(--dim);line-height:1.8">اللسان يبرز من الحافة، والفتحة تُقصّ داخلها. المس الحافة لإضافة، والمس الجسم للتحديد والتحريك.</div>
+    <div class="sheetBtns"><button id="bNotchOff">إيقاف</button></div>
   </div>
 </div>
 <input id="fileIn" type="file" accept=".svg,.dxf,image/svg+xml,text/plain,application/xml" multiple>
@@ -754,6 +771,7 @@ function setUnit(u, silent) {
   if (b) b.textContent = UN();
   updateTop(); refreshCtx(); refreshJoint(true);
   if (!silent) toast(state.unit === 'cm' ? 'القياس بالسنتيمتر — القيم تُكتب وتُقرأ بالسم' : 'القياس بالمليمتر', 3000);
+  scheduleDraft();
 }
 try { const u0 = localStorage.getItem('rasm.unit'); if (u0 === 'cm' || u0 === 'mm') state.unit = u0; } catch (e) {}
 function toast(msg, ms) {
@@ -787,6 +805,7 @@ function renderAll() {
   joint = measureJoint();
   paintSel();
   updateTop();
+  scheduleDraft();
 }
 function paintSel() {
   for (const [id, el] of elMap) {
@@ -867,7 +886,8 @@ function drawTab(z) {
   lab.setAttribute('font-family', 'system-ui,sans-serif');
   lab.setAttribute('text-anchor', 'middle');
   lab.setAttribute('direction', 'rtl');
-  lab.textContent = 'لسان ' + uTxt(t.width) + '×' + uTxt(Math.abs(t.depth)) + ' ' + UN();
+  const tk = tabK(p, t);
+  lab.textContent = 'لسان ' + uTxt(t.width * tk.kA) + '×' + uTxt(Math.abs(t.depth) * tk.kD) + ' ' + UN();
   overlay.appendChild(lab);
 }
 function drawJoint(z) {
@@ -1151,7 +1171,10 @@ stage.addEventListener('pointerdown', (e) => {
   if (state.shapeTool) { placeShape(state.shapeTool, w[0], w[1]); return; }
   const hit = hitTest(w[0], w[1]);
   if (hit && state.hideMarks) { state.hideMarks = false; refreshJoint(true); }
-  if (state.notchAdd && hit) { g = { type: 'notchDraw', p: hit.p, startW: w, cur: w }; return; }
+  if (state.notchAdd && hit) {
+    if (hitEdgeOf(hit.p, w)) { g = { type: 'notchDraw', p: hit.p, startW: w, cur: w }; return; }
+    // ليست على حافة: لا تبدأ فتحة — أكمل إلى التحديد العادي
+  }
   if (state.tabAdd && hit) {
     const lp = mApply(mInv(hit.p.M), w[0], w[1]);
     const tb = hitTab(hit.p, lp);
@@ -1163,14 +1186,16 @@ stage.addEventListener('pointerdown', (e) => {
       g = { type: 'tap', startW: w };
       return;
     }
-    // لا لسان هنا: أنشئ لساناً جديداً على أقرب حافة
-    const b = pieceBBox(hit.p);
-    const dists = { t: Math.abs(lp[1] - b.y0), b: Math.abs(lp[1] - b.y1), l: Math.abs(lp[0] - b.x0), r: Math.abs(lp[0] - b.x1) };
-    const side = Object.keys(dists).sort((k1, k2) => dists[k1] - dists[k2])[0];
-    const alongPos = (side === 't' || side === 'b') ? lp[0] : lp[1];
-    snap();
-    createTab(hit.p, side, alongPos, 6, 3);
-    return;
+    // لسان جديد فقط عند لمس حافة؛ لمسة في الجسم تُحدِّد القطعة وتحرّكها كالمعتاد
+    if (hitEdgeOf(hit.p, w)) {
+      const b = hit.p.lbb;
+      const dists = { t: Math.abs(lp[1] - b.y0), b: Math.abs(lp[1] - b.y1), l: Math.abs(lp[0] - b.x0), r: Math.abs(lp[0] - b.x1) };
+      const side = Object.keys(dists).sort((k1, k2) => dists[k1] - dists[k2])[0];
+      const alongPos = (side === 't' || side === 'b') ? lp[0] : lp[1];
+      createTab(hit.p, side, alongPos, 6, 3);
+      g = { type: 'tap', startW: w };
+      return;
+    }
   }
   if (hit && !state.tabAdd && !state.notchAdd && state.featureMode === 'tab') {
     const lp = mApply(mInv(hit.p.M), w[0], w[1]);
@@ -1210,7 +1235,7 @@ stage.addEventListener('pointerdown', (e) => {
           snap();
           g = { type: 'edgeDrag', which: da <= db ? 'a' : 'b', pid: hit.p.id };
         } else {
-          g = { type: 'tap', startW: w };
+          g = { type: 'edgeSlide', pid: hit.p.id, ri: ep.ri, i: ep.i, startW: w, base: edgeSlideBase(hit.p, ep.ri, ep.i), moved: false };
         }
         return;
       }
@@ -1272,6 +1297,7 @@ stage.addEventListener('pointermove', (e) => {
     moveEdgeEndTo(g.which, Math.round(w[0] * 10) / 10, Math.round(w[1] * 10) / 10);
     return;
   }
+  if (g.type === 'edgeSlide') { edgeSlideTo(g, w); return; }
 });
 function applyMove(startW, curW) {
   state.rev++;
@@ -1300,7 +1326,7 @@ function endPointer(e) {
   if (ptrs.size === 0 && g) {
     if (g.type === 'notchDraw') createNotchFromDraw(g);
     if (g.type === 'pen') penFinish();
-    if (g.type === 'edgeDrag') refreshCtx();
+    if (g.type === 'edgeDrag' || g.type === 'edgeSlide') refreshCtx();
     if (g.type === 'move') {
       if (!g.dragged && g.hitId && state.sel.length > 1) {
         state.sel = [g.hitId];
@@ -1731,8 +1757,7 @@ function createNotchFromDraw(gg) {
   p.lbb = localBBox(p.baseSubs);
   state.sel = [p.id];
   state.notch = { pieceId: p.id, si: p.baseSubs.length - 1 };
-  state.notchAdd = false;
-  $('#bNotch').classList.remove('on');
+  // يبقى وضع الفتحة مفعّلاً لوضع فتحات أخرى؛ «إيقاف» من القائمة ينهيه
   renderAll(); refreshCtx();
   toast('أُضيفت فتحة ' + uTxt(wMM) + ' × ' + uTxt(dMM) + ' ' + UN() + ' — عدّلها من الخانات');
 }
@@ -1753,8 +1778,8 @@ function edgeCoord(ring, side) {
   const bb = localBBox([{ pts: ring }]);
   const cx = (bb.x0 + bb.x1) / 2, cy = (bb.y0 + bb.y1) / 2;
   const bins = new Map();
-  for (let i = 0; i < ring.length - 1; i++) {
-    const a = ring[i], b = ring[i + 1];
+  for (let i = 0; i < ring.length; i++) {
+    const a = ring[i], b = ring[(i + 1) % ring.length];
     const horiz = Math.abs(b[1] - a[1]) < 1e-6 && Math.abs(b[0] - a[0]) > 0.05;
     const vert = Math.abs(b[0] - a[0]) < 1e-6 && Math.abs(b[1] - a[1]) > 0.05;
     if ((side === 't' || side === 'b') && horiz) {
@@ -1891,6 +1916,11 @@ function tabInfo() {
   state.tab.pos = t.pos;
   return { p, t };
 }
+function tabK(p, t) {
+  const kA = (t.axis === 'y' ? Math.abs(p.kx) : Math.abs(p.ky)) || 1;
+  const kD = (t.axis === 'y' ? Math.abs(p.ky) : Math.abs(p.kx)) || 1;
+  return { kA, kD };
+}
 function setTabSize(w, d) {
   const info = tabInfo();
   if (!info) return;
@@ -1962,26 +1992,50 @@ function deleteTab() {
 }
 function createTab(p, side, alongPos, w, d) {
   const ri = mainRing(p);
-  if (ri < 0) return;
-  const ring = p.baseSubs[ri].pts;
+  if (ri < 0) return false;
+  const ring = ringPts(p, ri);
+  const n = ring.length;
+  if (n < 3) return false;
   const axis = (side === 't' || side === 'b') ? 'y' : 'x';
   const e = edgeCoord(ring, side);
-  if (e === null) return;
+  if (e === null) return false;
   const sign = (side === 't' || side === 'l') ? -1 : 1;
-  let bestI = 0, bestD = Infinity;
-  for (let i = 0; i < ring.length; i++) {
-    const a = axis === 'y' ? ring[i][0] : ring[i][1];
-    if (Math.abs(a - alongPos) < bestD) { bestD = Math.abs(a - alongPos); bestI = i; }
+  const kA = (axis === 'y' ? Math.abs(p.kx) : Math.abs(p.ky)) || 1;
+  const kD = (axis === 'y' ? Math.abs(p.ky) : Math.abs(p.kx)) || 1;
+  const wMM = w, dMM = d;
+  w = w / kA; d = d / kD;
+  const get = (q) => (axis === 'y' ? q[1] : q[0]);
+  const along = (q) => (axis === 'y' ? q[0] : q[1]);
+  // أقرب مقطع يقع فعلاً على هذه الحافة (يدعم الحافة المقسومة بألسنة سابقة)
+  let seg = null;
+  for (let i = 0; i < n; i++) {
+    const a = ring[i], b = ring[(i + 1) % n];
+    if (Math.abs(get(a) - e) > 1e-6 || Math.abs(get(b) - e) > 1e-6) continue;
+    const lo = Math.min(along(a), along(b)), hi = Math.max(along(a), along(b));
+    if (hi - lo < 1e-9) continue;
+    const gap = alongPos < lo ? lo - alongPos : alongPos > hi ? alongPos - hi : 0;
+    if (!seg || gap < seg.gap) seg = { i, gap, lo, hi, fwd: along(b) >= along(a) };
   }
+  if (!seg) return false;
+  const half = Math.max(0.4, w) / 2;
+  if (seg.hi - seg.lo < w + 0.2) return false;
+  const mid = Math.max(seg.lo + half, Math.min(seg.hi - half, alongPos));
+  const left = mid - half, right = mid + half;
   const mk = (a, dep) => (axis === 'y' ? [a, e + sign * dep] : [e + sign * dep, a]);
-  const left = alongPos - w / 2, right = alongPos + w / 2;
-  const ins = [mk(left, 0), mk(left, d), mk(right, d), mk(right, 0)];
-  const next = ring.slice(0, bestI + 1).concat(ins, ring.slice(bestI + 1));
-  rewriteRing(p, ri, next);
-  const tnew = { ri, i0: bestI, i1: bestI + 4, iB: bestI + 1, iC: bestI + 3, side, axis, sign, pos: alongPos };
+  const ins = seg.fwd
+    ? [mk(left, 0), mk(left, d), mk(right, d), mk(right, 0)]
+    : [mk(right, 0), mk(right, d), mk(left, d), mk(left, 0)];
+  const next = ring.slice(0, seg.i + 1).concat(ins, ring.slice(seg.i + 1));
+  snap();
+  writeRing(p, ri, next);
+  const tnew = { ri, i0: seg.i + 1, i1: seg.i + 4, iB: seg.i + 2, iC: seg.i + 3,
+    side, axis, sign, pos: mid };
+  state.sel = [p.id];
   setTabSel(p, tnew);
+  state.edge = null; state.notch = null;
   renderAll(); refreshCtx(); refreshJoint(true);
-  toast('أُضيف لسان ' + uTxt(w) + ' × ' + uTxt(d) + ' ' + UN());
+  toast('أُضيف لسان ' + uTxt(wMM) + ' × ' + uTxt(dMM) + ' ' + UN() + ' — عدّله من الخانات');
+  return true;
 }
 
 
@@ -2214,6 +2268,63 @@ function moveEdgeEndTo(which, wx, wy) {
   const k = which === 'a' ? e.i : e.j;
   ring[k] = [Math.round(lp[0] * 1000) / 1000, Math.round(lp[1] * 1000) / 1000];
   writeRing(p, e.ri, ring);
+  refreshEl(p); refreshCtxValues(); refreshJoint();
+}
+function edgeSlideBase(p, ri, i) {
+  const ring = ringPts(p, ri);
+  const n = ring.length;
+  const j = (i + 1) % n;
+  const A = ring[i], B = ring[j];
+  let nx = -(B[1] - A[1]), ny = B[0] - A[0];
+  const len = Math.hypot(nx, ny) || 1;
+  nx /= len; ny /= len;
+  const off = (q) => (q[0] - A[0]) * nx + (q[1] - A[1]) * ny;
+  const onLine = (q) => Math.abs(off(q)) < 0.02;
+  const idx = new Set();
+  ring.forEach((q, k) => { if (onLine(q)) idx.add(k); });
+  for (const t of findTabs(p)) {
+    if (t.ri !== ri) continue;
+    const eEdge = t.axis === 'y' ? A[1] : A[0];
+    if (Math.abs(t.edge - eEdge) > 0.2) continue;
+    const cnt = ((t.iC - t.iB + n) % n) + 1;
+    for (let k = 0; k < cnt; k++) idx.add((t.iB + k) % n);
+    idx.add(t.i0 % n); idx.add(t.i1 % n);
+  }
+  const subs = [];
+  p.baseSubs.forEach((s, si) => {
+    if (si === ri) return;
+    if (s.pts.filter(onLine).length >= 2) subs.push({ si, pts: s.pts.map((q) => [q[0], q[1]]) });
+  });
+  return { ring: ring.map((q) => [q[0], q[1]]), idx: [...idx], n: [nx, ny], subs };
+}
+function edgeSlideTo(g, wp) {
+  const p = byId(g.pid);
+  if (!p) return;
+  const inv = mInv(p.M);
+  const lp = mApply(inv, wp[0], wp[1]);
+  const l0 = mApply(inv, g.startW[0], g.startW[1]);
+  let dx = lp[0] - l0[0], dy = lp[1] - l0[1];
+  if (state.lock === 'x') dy = 0;
+  if (state.lock === 'y') dx = 0;
+  const t = Math.round((dx * g.base.n[0] + dy * g.base.n[1]) * 10) / 10;
+  if (!g.moved) {
+    if (Math.abs(t) < 0.05) return;
+    snap();
+    g.moved = true;
+  }
+  const ox = g.base.n[0] * t, oy = g.base.n[1] * t;
+  const ring = g.base.ring.map((q, k) => (g.base.idx.includes(k) ? [q[0] + ox, q[1] + oy] : [q[0], q[1]]));
+  const test = localBBox([{ pts: ring }]);
+  if (bw(test) < 0.6 || bh(test) < 0.6) return;
+  writeRing(p, g.ri, ring);
+  if (g.base.subs.length) {
+    p.baseSubs = p.baseSubs.slice();
+    for (const sb of g.base.subs) {
+      p.baseSubs[sb.si] = Object.assign({}, p.baseSubs[sb.si], { pts: sb.pts.map((q) => [q[0] + ox, q[1] + oy]) });
+    }
+    p.lbb = localBBox(p.baseSubs);
+  }
+  p._rk = null;
   refreshEl(p); refreshCtxValues(); refreshJoint();
 }
 function setEdgeCurve(pct) {
@@ -2728,7 +2839,7 @@ function fitOpenPath(pts, tol) {
 }
 
 /* ---------- أشكال جديدة ---------- */
-const shapeName = (k) => ({ rect: 'مستطيل', tri: 'مثلث', circle: 'دائرة', line: 'خط' }[k] || 'شكل');
+const shapeName = (k) => ({ rect: 'مستطيل', square: 'مربع', tri: 'مثلث', circle: 'دائرة', diamond: 'معيّن', cross: 'صليب', para: 'متوازي أضلاع', line: 'خط', free: 'قلم حر' }[k] || 'شكل');
 function buildShapeSubs(p) {
   const kind = p.shape.kind, w = p.shape.w, h = p.shape.h;
   let subs = [];
@@ -2739,7 +2850,17 @@ function buildShapeSubs(p) {
     const pts = [];
     for (let i = 0; i < n; i++) { const a = (2 * Math.PI * i) / n; pts.push([(w / 2) * Math.cos(a), (w / 2) * Math.sin(a)]); }
     subs = [{ closed: true, pts }];
-  } else if (kind === 'line') subs = [{ closed: false, pts: [[-w / 2, 0], [w / 2, 0]] }];
+  } else if (kind === 'square') subs = [{ closed: true, pts: [[-w / 2, -h / 2], [w / 2, -h / 2], [w / 2, h / 2], [-w / 2, h / 2]] }];
+  else if (kind === 'diamond') subs = [{ closed: true, pts: [[0, -h / 2], [w / 2, 0], [0, h / 2], [-w / 2, 0]] }];
+  else if (kind === 'cross') {
+    const t = Math.max(0.5, Math.min(w, h) / 3) / 2;
+    subs = [{ closed: true, pts: [[-t, -h / 2], [t, -h / 2], [t, -t], [w / 2, -t], [w / 2, t], [t, t], [t, h / 2], [-t, h / 2], [-t, t], [-w / 2, t], [-w / 2, -t], [-t, -t]] }];
+  }
+  else if (kind === 'para') {
+    const sl = Math.max(0.5, w * 0.18);
+    subs = [{ closed: true, pts: [[-w / 2 + sl, -h / 2], [w / 2, -h / 2], [w / 2 - sl, h / 2], [-w / 2, h / 2]] }];
+  }
+  else if (kind === 'line') subs = [{ closed: false, pts: [[-w / 2, 0], [w / 2, 0]] }];
   p.baseSubs = subs;
   p.kx = 1; p.ky = 1;
   p.lbb = localBBox(subs);
@@ -2790,11 +2911,11 @@ function refreshCtx() {
   fields.textContent = '';
   const ti = tabInfo();
   if (ti) {
-    const t = ti.t;
-    name.textContent = 'لسان محدد: ' + ar(fmt(t.width)) + ' عرضاً، ' + (t.depth < 0 ? ar(fmt(-t.depth)) + ' للداخل' : ar(fmt(t.depth)) + ' بروزاً') + '، على الحافة ' + sideName(t.side);
-    fields.appendChild(fieldBox('العرض', t.width, 'مم', (v) => { snap(); setTabSize(v, tabInfo().t.depth); }, 0.1));
-    fields.appendChild(fieldBox('البروز (سالب = داخل)', t.depth, 'مم', (v) => { snap(); setTabSize(tabInfo().t.width, v); }, 0.1));
-    fields.appendChild(fieldBox('على الحافة', t.pos, 'مم', (v) => { snap(); moveTab(v - tabInfo().t.pos); }, 0.1));
+    const t = ti.t, tk = tabK(ti.p, t);
+    name.textContent = 'لسان محدد: ' + ar(fmt(t.width * tk.kA)) + ' عرضاً، ' + (t.depth < 0 ? ar(fmt(-t.depth * tk.kD)) + ' للداخل' : ar(fmt(t.depth * tk.kD)) + ' بروزاً') + '، على الحافة ' + sideName(t.side);
+    fields.appendChild(fieldBox('العرض', t.width * tk.kA, 'مم', (v) => { snap(); setTabSize(v / tk.kA, tabInfo().t.depth); }, 0.1));
+    fields.appendChild(fieldBox('البروز (سالب = داخل)', t.depth * tk.kD, 'مم', (v) => { snap(); setTabSize(tabInfo().t.width, v / tk.kD); }, 0.1));
+    fields.appendChild(fieldBox('على الحافة', t.pos * tk.kA, 'مم', (v) => { snap(); moveTab(v / tk.kA - tabInfo().t.pos); }, 0.1));
     const seat = document.createElement('button');
     seat.className = 'fbig';
     seat.style.flex = '1 1 100%';
@@ -2899,16 +3020,24 @@ function refreshCtxValues() {
   const nameEl = $('#ctxName');
   const ti = tabInfo();
   if (ti && inputs.length >= 3) {
-    inputs[0].value = String(uNum(ti.t.width));
-    inputs[1].value = String(uNum(ti.t.depth));
-    inputs[2].value = String(uNum(ti.t.pos));
+    const tk = tabK(ti.p, ti.t);
+    inputs[0].value = String(uNum(ti.t.width * tk.kA));
+    inputs[1].value = String(uNum(ti.t.depth * tk.kD));
+    inputs[2].value = String(uNum(ti.t.pos * tk.kA));
     const ne = $('#ctxName');
-    if (ne) ne.textContent = 'لسان محدد: ' + uTxt(ti.t.width) + ' عرضاً، ' + uTxt(ti.t.depth) + ' بروزاً، على الحافة ' + sideName(ti.t.side);
+    if (ne) ne.textContent = 'لسان محدد: ' + uTxt(ti.t.width * tk.kA) + ' عرضاً، ' + uTxt(ti.t.depth * tk.kD) + ' بروزاً، على الحافة ' + sideName(ti.t.side);
     return;
   }
   const info = notchInfo();
   const list = selPieces();
   if (!inputs.length) return;
+  const ei2 = edgeInfo();
+  if (ei2 && inputs.length >= 5) {
+    const vals = [ei2.wa[0], ei2.wa[1], ei2.wb[0], ei2.wb[1], 50 * ei2.bulge];
+    inputs.forEach((inp, i) => { if (i < vals.length && document.activeElement !== inp) inp.value = (i === 4) ? String(Math.round(vals[i] * 100) / 100) : String(uNum(vals[i])); });
+    if (nameEl) nameEl.textContent = 'ضلع محدد: ' + uTxt(ei2.len) + ' ' + UN() + '، ' + (ei2.horiz ? 'أفقي' : ei2.vert ? 'رأسي' : 'مائل');
+    return;
+  }
   if (info && inputs.length >= 2) {
     inputs[0].value = String(uNum(info.curW)); inputs[1].value = String(uNum(info.curD));
     if (nameEl) nameEl.textContent = 'فتحة محددة: ' + uTxt(info.curW) + ' × ' + uTxt(info.curD) + ' ' + UN();
@@ -3168,7 +3297,12 @@ function wire() {
   on('#bLoad', () => {
     const t = $('#pasteArea').value;
     if (!t.trim()) return toast('الصندوق فارغ');
-    try { loadText(t, 'لصق', false); $('#sheet').classList.remove('on'); toast('فُتح الرسم — ' + ar(String(state.pieces.length)) + ' قطعة'); }
+    const had = state.pieces.length > 0;
+    try {
+      loadText(t, 'لصق', had);
+      $('#sheet').classList.remove('on');
+      toast(had ? 'أُضيف الرسم بجانب رسمك — ' + ar(String(state.pieces.length)) + ' قطعة' : 'فُتح الرسم — ' + ar(String(state.pieces.length)) + ' قطعة');
+    }
     catch (e) { toast(e.message, 4200); }
   });
   initRail();
@@ -3208,22 +3342,24 @@ function wire() {
   on('#bRedo', redo);
   on('#bSvg', exportSVG);
   on('#bDxf', exportDXF);
-  on('#bNotch', () => {
-    const order = [null, 'notch', 'tab'];
-    const cur = order.indexOf(state.featureMode || null);
-    state.featureMode = order[(cur + 1) % 3];
+  const setFeature = (mode) => {
+    state.featureMode = mode || null;
     state.notchAdd = state.featureMode === 'notch';
     state.tabAdd = state.featureMode === 'tab';
     state.tab = null;
     const el = $('#bNotch');
     el.classList.toggle('on', !!state.featureMode);
-    el.querySelector('span:last-child').textContent =
-      state.featureMode === 'notch' ? 'فتحة' : state.featureMode === 'tab' ? 'لسان' : 'فتحة/لسان';
-    toast(state.featureMode === 'notch' ? 'وضع الفتحة: المس فتحة لتعديلها، أو ارسم على الحافة لإضافة فتحة'
-      : state.featureMode === 'tab' ? 'وضع اللسان: المس لساناً لتعديله، أو المس الحافة لإضافة لسان'
+    const lab = el.querySelector('span:last-child');
+    if (lab) lab.textContent = state.featureMode === 'notch' ? 'فتحة' : state.featureMode === 'tab' ? 'لسان' : 'فتحة/لسان';
+    toast(state.featureMode === 'notch' ? 'وضع الفتحة: المس الحافة لإضافة فتحة، والمس الجسم للتحديد والتحريك'
+      : state.featureMode === 'tab' ? 'وضع اللسان: المس الحافة لإضافة لسان، والمس الجسم للتحديد والتحريك'
       : 'أُلغي وضع التعديل');
     refreshCtx();
-  });
+  };
+  on('#bNotch', () => { $('#notchSheet').classList.add('on'); });
+  on('#bTabMode', () => { setFeature('tab'); $('#notchSheet').classList.remove('on'); });
+  on('#bNotchMode', () => { setFeature('notch'); $('#notchSheet').classList.remove('on'); });
+  on('#bNotchOff', () => { setFeature(null); $('#notchSheet').classList.remove('on'); });
   on('#bOnOrigin', () => {
     const d = targetDoc();
     if (!d) return toast('لا يوجد تصميم');
@@ -3236,14 +3372,10 @@ function wire() {
     snap(); placeBeside(d); renderAll(); renderDocs();
     toast('وضعت «' + d.name + '» إلى يمين المحتوى');
   });
-  on('#bShape', () => { $('#shapeSheet').classList.add('on'); });
   on('#bPen', () => {
-    state.pen = !state.pen;
-    $('#bPen').classList.toggle('on', state.pen);
-    state.shapeTool = null;
-    document.querySelectorAll('[data-shape]').forEach((x) => x.classList.remove('on'));
-    $('#shapeSheet').classList.remove('on');
-    toast(state.pen ? 'القلم جاهز — ارسم بإصبعك على اللوحة' : 'أُغلق القلم', 3200);
+    if (state.pen) { state.pen = false; $('#bPen').classList.remove('on'); toast('أُغلق القلم'); return; }
+    $('#shapeSheet').classList.add('on');
+    toast('اختر شكلاً جاهزاً، أو «قلم حر» وارسم بإصبعك', 3200);
   });
   on('#penLine', () => penToLine());
   on('#penCurve', () => penToCurve());
@@ -3253,11 +3385,27 @@ function wire() {
   on('#bShapeClose', () => { $('#shapeSheet').classList.remove('on'); });
   document.querySelectorAll('[data-shape]').forEach((b) => {
     b.onclick = () => {
-      state.shapeTool = b.getAttribute('data-shape');
+      const k = b.getAttribute('data-shape');
       document.querySelectorAll('[data-shape]').forEach((x) => x.classList.toggle('on', x === b));
       $('#shapeSheet').classList.remove('on');
-      toast('المس اللوحة مكان ' + shapeName(state.shapeTool));
+      if (k === 'free') {
+        state.pen = true; state.shapeTool = null;
+        $('#bPen').classList.add('on');
+        toast('القلم جاهز — ارسم بإصبعك على اللوحة', 3200);
+        return;
+      }
+      state.pen = false;
+      $('#bPen').classList.remove('on');
+      state.shapeTool = null;
+      const v = viewSize();
+      const c0 = screenToWorld(v.w / 2, v.h / 2);
+      placeShape(k, c0[0], c0[1]);
     };
+  });
+  on('#bShapeHole', () => {
+    $('#shapeSheet').classList.remove('on');
+    setFeature('notch');
+    toast('وضع الفتحة: المس الحافة لإضافة فتحة، وعدّل مقاسها من الخانات', 3600);
   });
 }
 function exportDxf() { exportDXF(); }
@@ -3268,14 +3416,86 @@ function resize() {
 }
 window.addEventListener('resize', () => { resize(); paintSel(); });
 
+/* ---------- المسودة المحلية: حفظ تلقائي واستعادة ---------- */
+const DRAFT_KEY = 'rasm.draft.v1';
+let draftTimer = null, draftMute = false;
+function draftData() {
+  return {
+    v: 1, ts: Date.now(), unit: state.unit, nextId: state.nextId,
+    fileName: state.fileName || '', fileNote: state.fileNote || '',
+    cam: { x: state.cam.x, y: state.cam.y, z: state.cam.z },
+    docSeq: state.docSeq,
+    docs: state.docs.map((d) => ({ id: d.id, name: d.name, fb: d.fb ? { ...d.fb } : null })),
+    pieces: state.pieces.map((p) => ({ id: p.id, baseSubs: p.baseSubs, kx: p.kx, ky: p.ky, rot: p.rot,
+      tx: p.tx, ty: p.ty, lbb: p.lbb, label: p.label, shape: p.shape, g: p.g, hidden: p.hidden }))
+  };
+}
+function saveDraftNow() {
+  if (draftMute) return;
+  if (draftTimer) { clearTimeout(draftTimer); draftTimer = null; }
+  try {
+    if (!state.pieces.length && !state.docs.length) {
+      localStorage.setItem(DRAFT_KEY, JSON.stringify({ v: 1, ts: Date.now(), empty: true }));
+      return;
+    }
+    const txt = JSON.stringify(draftData());
+    if (txt.length > 3500000) return;
+    localStorage.setItem(DRAFT_KEY, txt);
+  } catch (e) {}
+}
+function scheduleDraft() {
+  if (draftMute) return;
+  if (draftTimer) clearTimeout(draftTimer);
+  draftTimer = setTimeout(() => { draftTimer = null; saveDraftNow(); }, 700);
+}
+function draftInfo() {
+  try {
+    const raw = localStorage.getItem(DRAFT_KEY);
+    if (!raw) return null;
+    const d = JSON.parse(raw);
+    if (!d || d.v !== 1 || d.empty) return null;
+    return d;
+  } catch (e) { return null; }
+}
+function restoreDraft() {
+  const d = draftInfo();
+  if (!d) return 0;
+  const pieces = Array.isArray(d.pieces) ? d.pieces : [];
+  const good = pieces.length && pieces.every((p) => p && Number.isFinite(p.id) &&
+    Array.isArray(p.baseSubs) && p.baseSubs.length &&
+    p.baseSubs.every((s) => s && Array.isArray(s.pts) && s.pts.length >= 2 &&
+      s.pts.every((q) => Array.isArray(q) && Number.isFinite(q[0]) && Number.isFinite(q[1]))));
+  if (!good) return 0;
+  draftMute = true;
+  state.pieces = pieces.map((p) => ({ ...p, M: mCopy(M_ID) }));
+  state.pieces.forEach(syncM);
+  state.docs = (Array.isArray(d.docs) ? d.docs : []).map((x) => ({ id: x.id, name: x.name, fb: x.fb ? { ...x.fb } : null }));
+  state.docSeq = d.docSeq || state.docs.length;
+  state.nextId = Math.max(d.nextId || 1, ...state.pieces.map((p) => (p.id || 0) + 1));
+  state.fileName = d.fileName || '';
+  state.fileNote = d.fileNote || '';
+  state.sel = []; state.notch = null; state.tab = null; state.edge = null;
+  state.history = []; state.hi = -1;
+  if (d.unit === 'cm' || d.unit === 'mm') state.unit = d.unit;
+  if (d.cam && Number.isFinite(d.cam.z) && d.cam.z > 0) state.cam = { x: +d.cam.x || 0, y: +d.cam.y || 0, z: +d.cam.z };
+  renderAll(); renderDocs(); refreshCtx();
+  draftMute = false;
+  return state.pieces.length;
+}
+window.addEventListener('pagehide', saveDraftNow);
+window.addEventListener('beforeunload', saveDraftNow);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') saveDraftNow(); });
+
 function boot() {
   resize();
   wire();
+  const restored = restoreDraft();
   setUnit(state.unit, true);
   applyCam();
   updateTop();
   refreshCtx();
   refreshUndoBtns();
+  if (restored) toast('استُعيدت مسودتك الأخيرة: ' + ar(String(restored)) + ' قطعة — «فتح» لملف جديد', 5000);
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(() => {});
   }
